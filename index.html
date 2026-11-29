@@ -369,6 +369,28 @@ const FOODS=[
   ["Hallulla (1 unidad)",290,8],["Pan integral 2 rebanadas",140,7],["Marraqueta con 2 huevos",420,20],["Marraqueta con atún",400,34],
   ["Pan integral con pavo y queso",330,26],["Pan pita con pollo",350,32],["Marraqueta con palta y huevo",450,15],["Leche con avena",310,15]
 ];
+/* Diccionario para anotar comida sin saber números: [palabras, nombre de la porción, kcal, proteína] */
+const FDB=[
+ ["marraqueta|pan batido|pan frances","marraqueta",270,8],["hallulla|dobladita","hallulla",290,8],["pan integral|pan de molde integral","rebanada pan integral",70,3.5],["pan de molde|pan molde|rebanada","rebanada pan de molde",70,2.5],["pan pita","pan pita",170,6],["pan","pan (marraqueta)",270,8],
+ ["huevo","huevo",75,6],["clara","clara de huevo",17,3.6],["palta","palta (½)",160,2],["jamon de pavo|pavo","lámina jamón de pavo",25,4],["jamon","lámina jamón",35,3.5],["queso fresco|quesillo","quesillo 50 g",110,9],["queso","lámina queso",60,4],
+ ["mantequilla|margarina","cucharadita mantequilla",35,0],["mermelada","cucharada mermelada",50,0],["manjar","cucharada manjar",60,1],["azucar","cucharadita azúcar",16,0],["cafe|te\\b","café o té",5,0],
+ ["leche","vaso de leche",125,8],["yogur proteico|yogurt proteico|protein","yogur proteico",120,15],["yogur|yogurt","yogur",120,5],["batido|whey|proteina en polvo","batido de proteína",120,24],["avena","avena 50 g",190,7],["granola","granola 50 g",220,5],
+ ["platano","plátano",105,1],["manzana","manzana",95,0],["naranja","naranja",60,1],["pera","pera",100,1],["fruta","fruta",80,1],
+ ["arroz","taza de arroz",205,4],["fideo|pasta|tallarin|spaghetti","taza de fideos",220,8],["pure","taza de puré",210,4],["papa frita|papas fritas","porción papas fritas",365,4],["papa","papa",130,3],
+ ["pechuga|pollo","pollo 150 g",250,46],["trutro","trutro de pollo",260,26],["carne|bistec|vacuno|lomo|asado","carne 150 g",280,40],["cerdo|chuleta","cerdo 150 g",300,38],["pescado|merluza|reineta|salmon","pescado 150 g",220,34],["atun","lata de atún",120,26],
+ ["poroto|lenteja|garbanzo|legumbre","taza de legumbres",230,16],["ensalada","plato de ensalada",60,2],["cazuela","plato de cazuela",350,25],["completo|hot dog","completo",450,15],["empanada","empanada de pino",450,18],["sopaipilla","sopaipilla",150,2],
+ ["pizza","trozo de pizza",280,12],["sushi","10 piezas de sushi",400,15],["hamburguesa","hamburguesa",500,25],["churrasco|barros","sándwich de carne",550,35],["galleta","4 galletas",200,3],["mani|nueces|almendra","puñado de frutos secos",170,7],
+ ["bebida|coca","lata de bebida",140,0],["cerveza","cerveza",150,1],["jugo","vaso de jugo",110,0],["vino","copa de vino",125,0]
+];
+const NUMW={"medio":0.5,"media":0.5,"un":1,"una":1,"uno":1,"dos":2,"tres":3,"cuatro":4,"cinco":5,"seis":6,"siete":7,"ocho":8,"nueve":9,"diez":10};
+function estimateFood(txt){const x=String(txt).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");const out=[];
+  for(let part of x.split(/\s*(?:,(?!\d)|\+|;|\by\b|\bcon\b|\bmas\b|\n)\s*/)){part=part.trim();if(!part)continue;
+    let q=1;const m=part.match(/(\d+(?:[.,]\d+)?)/);if(m)q=+m[1].replace(",",".");else{const w=part.split(/\s+/).find(w=>NUMW[w]!=null);if(w)q=NUMW[w];if(/\by medi[oa]\b/.test(part))q+=0.5;}
+    if(/\bmedi[oa]\b/.test(part)&&m)q+=0.5;
+    const f=FDB.find(f=>new RegExp("\\b(?:"+f[0]+")(?:e?s)?\\b").test(part));if(!f)continue;
+    out.push([`${String(q).replace(".",",")} × ${f[1]}`,Math.round(f[2]*q),Math.round(f[3]*q)]);}
+  return out;}
+const QUICK=["marraqueta","huevo","palta","jamon de pavo","queso","leche","yogur proteico","platano","avena","arroz","pollo","carne","atun","poroto","ensalada","cafe"];
 /* Comida según el tipo de día del ciclo 4x4 */
 const DAYFOOD={
   dia:{n:"Turno de día",act:1.5,pan:"1½ marraquetas",tips:["Desayuno fuerte antes de las 08:00: pan con 2 huevos y leche.","Lleva almuerzo con proteína (pollo, carne o legumbres) y una colación a las 16:00.","Cena liviana al llegar: no te acuestes muy lleno."]},
@@ -656,12 +678,16 @@ function vComida(){
   ${creaCard(k)}
   ${df?`<div class="card stack"><h2>Plan de hoy</h2><ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">${df.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
   ${t.t==="noche"||t.t==="dia"?`<div class="card stack"><h2>${t.t==="noche"?"🌙 Colación del turno de noche":"Colación del turno"}</h2><p class="small muted" style="margin:0">Cuando te dé hambre, elige una (toca para anotarla). Pan sí, pero siempre con proteína.</p><div class="row" style="flex-wrap:wrap;gap:6px">${NIGHTSNACK.map((f,i)=>`<button class="ghost" style="font-size:13px;padding:8px 10px" data-snack="${i}">${esc(f[0])} · ${f[1]} kcal · ${f[2]} g</button>`).join("")}</div></div>`:""}
-  <div class="card"><h2>Agregar comida</h2><div class="stack" style="margin-top:10px">
+  <div class="card stack"><h2>¿Qué comiste?</h2><p class="small muted" style="margin:0">Escríbelo normal, sin números de calorías. Ej: <i>1,5 marraquetas con 5 huevos y café</i>.</p>
+  <textarea id="ftxt" rows="2" placeholder="Ej: 2 marraquetas con palta y 3 huevos" style="width:100%;font-size:16px"></textarea>
+  <button class="primary" id="fest">Calcular y anotar</button>
+  <div class="small muted">O toca para sumar 1 porción:</div>
+  <div class="row" style="flex-wrap:wrap;gap:6px">${QUICK.map(q=>{const f=FDB.find(f=>new RegExp("^(?:"+f[0]+")$").test(q)||f[0].split("|").includes(q));return f?`<button class="ghost" style="font-size:13px;padding:8px 10px" data-q="${FDB.indexOf(f)}">${esc(f[1])}</button>`:"";}).join("")}</div>
+  <details class="how"><summary>Agregar con calorías y proteína (si las sabes)</summary><div class="stack" style="margin-top:8px">
   <label class="f">Elegir de la lista<select id="fq"><option value="">Comidas frecuentes…</option>${FOODS.map((f,i)=>`<option value="${i}">${esc(f[0])} · ${f[1]} kcal</option>`).join("")}</select></label>
-  <div class="small muted">o escríbela tú:</div>
-  <input id="fn" placeholder="Ej: Cazuela de vacuno">
+  <input id="fn" placeholder="Nombre">
   <div class="grid2"><label class="f">Calorías<input id="fk" inputmode="numeric" placeholder="350"></label><label class="f">Proteína (g)<input id="fp" inputmode="numeric" placeholder="25"></label></div>
-  <button class="primary" id="fadd">Agregar</button></div></div>
+  <button class="ghost" id="fadd">Agregar</button></div></details></div>
   <div class="card"><div class="row between"><h2>Comido hoy</h2><span class="small muted">${list.length} registros</span></div>`;
   h+=list.length?list.map((x,i)=>`<div class="food"><span>${esc(x[0])}</span><span class="num muted">${x[1]} kcal</span><span class="num muted">${x[2]} g</span><button data-del="${i}" aria-label="Borrar">✕</button></div>`).join(""):`<p class="muted small">Aún no registras nada hoy. Elige una comida de la lista para partir.</p>`;
   h+=`</div><div class="card stack"><h2>Guía rápida</h2><ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
@@ -675,6 +701,9 @@ function vComida(){
   $("#view").onclick=e=>{
     if(e.target.id==="fadd"){const n=$("#fn").value.trim(),kk=Math.round(+$("#fk").value.replace(",",".")||0),pp=Math.round(+$("#fp").value.replace(",",".")||0);
       if(!n||!kk){toast("Escribe el nombre y las calorías");return;}(S.food[k]=S.food[k]||[]).push([n,kk,pp]);save();vComida();toast("Agregado");return;}
+    if(e.target.id==="fest"){const items=estimateFood($("#ftxt").value);if(!items.length){toast("No reconocí esa comida. Prueba con los botones o escribe ej: 2 marraquetas, 3 huevos");return;}
+      (S.food[k]=S.food[k]||[]).push(...items);S.sample=false;save();const tk=items.reduce((a,x)=>a+x[1],0),tp=items.reduce((a,x)=>a+x[2],0);vComida();toast(`Anotado: ${tk} kcal y ${tp} g de proteína`);return;}
+    const qb=e.target.closest("[data-q]");if(qb){const f=FDB[+qb.dataset.q];(S.food[k]=S.food[k]||[]).push([`1 × ${f[1]}`,f[2],f[3]]);S.sample=false;save();vComida();toast(`+ ${f[1]}`);return;}
     const sn=e.target.closest("[data-snack]");if(sn){const f=NIGHTSNACK[+sn.dataset.snack];(S.food[k]=S.food[k]||[]).push([f[0],f[1],f[2]]);S.sample=false;save();vComida();toast("Agregado");return;}
     const cr=e.target.closest("[data-crea]");if(cr){toggleCrea(cr.dataset.crea);vComida();return;}
     const d=e.target.closest("[data-del]");if(d){S.food[k].splice(+d.dataset.del,1);save();vComida();}};
