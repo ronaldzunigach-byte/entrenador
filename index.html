@@ -394,6 +394,24 @@ function estimateFood(txt){const x=String(txt).toLowerCase().normalize("NFD").re
     out.push([`${String(q).replace(".",",")} × ${f[1]}`,Math.round(f[2]*q),Math.round(f[3]*q)]);}
   return out;}
 const QUICK=["marraqueta","huevo","palta","jamon de pavo","queso","leche","yogur proteico","platano","avena","arroz","pollo","carne","atun","poroto","ensalada","cafe"];
+/* Armar una comida: tipo + proteína en gramos + acompañamientos */
+const MEALS=["Desayuno","Almuerzo","Once","Cena","Colación"];
+const PROT100=[["Pollo (pechuga)",165,31,"g"],["Pollo (trutro)",210,26,"g"],["Carne de vacuno",200,27,"g"],["Carne molida",250,26,"g"],["Cerdo",240,27,"g"],["Pescado (merluza, reineta)",110,23,"g"],["Salmón",210,22,"g"],["Atún al agua",116,26,"g"],["Pavo",135,29,"g"],["Huevo",75,6,"u"],["Legumbres (taza)",230,16,"u"],["Vienesa",120,5,"u"],["Sin proteína",0,0,"u"]];
+const SIDES=[["Arroz (taza)",205,4],["Papa cocida",130,3],["Puré (taza)",210,4],["Papas fritas (porción)",365,4],["Fideos (taza)",220,8],["Ensalada (plato)",60,2],["Verduras (taza)",50,2],["Marraqueta",270,8],["Pan integral (rebanada)",70,3.5],["Palta (½)",160,2],["Choclo (taza)",140,5],["Quínoa (taza)",220,8],["Fruta",80,1],["Postre",200,3],["Bebida (lata)",140,0],["Jugo (vaso)",110,0],["Té o café",5,0]];
+let MB=null;
+function mealDefault(){const h=new Date().getHours();return h<11?"Desayuno":h<16?"Almuerzo":h<20?"Once":h<23?"Cena":"Colación";}
+function mbTotals(){let k=0,p=0;const pr=PROT100[MB.p];if(pr&&pr[1]){const q=+MB.g||0;if(pr[3]==="g"){k+=pr[1]*q/100;p+=pr[2]*q/100;}else{k+=pr[1]*q;p+=pr[2]*q;}}
+  for(const i in MB.sides){const n=MB.sides[i];k+=SIDES[i][1]*n;p+=SIDES[i][2]*n;}return{k:Math.round(k),p:Math.round(p)};}
+function mealBuilder(){if(!MB)MB={m:mealDefault(),p:0,g:150,sides:{}};const pr=PROT100[MB.p];const t=mbTotals();
+  return `<div class="card stack" id="mb"><h2>➕ Agregar comida</h2>
+  <div class="small muted">1. ¿Qué comida es?</div><div class="row" style="flex-wrap:wrap;gap:6px">${MEALS.map(m=>`<button class="${MB.m===m?"chk on":"ghost"}" style="width:auto;padding:8px 12px" data-mm="${m}">${m}</button>`).join("")}</div>
+  <div class="small muted">2. Proteína y cuánto</div>
+  <div class="row" style="gap:6px"><select id="mb-p" style="flex:1;min-width:0">${PROT100.map((x,i)=>`<option value="${i}" ${i==MB.p?"selected":""}>${esc(x[0])}</option>`).join("")}</select>
+  ${pr[1]?`<label class="f" style="width:96px">${pr[3]==="g"?"Gramos":"Unidades"}<input id="mb-g" inputmode="decimal" value="${esc(MB.g)}"></label>`:""}</div>
+  ${pr[1]&&pr[3]==="g"?`<div class="row" style="flex-wrap:wrap;gap:6px">${[100,150,180,200,250].map(g=>`<button class="ghost" style="width:auto;padding:6px 10px;font-size:13px" data-mg="${g}">${g} g</button>`).join("")}</div><div class="small muted">Un trozo del tamaño de la palma de la mano son unos 120–150 g.</div>`:""}
+  <div class="small muted">3. Acompañamientos (toca + para sumar)</div>
+  <div class="stack" style="gap:4px">${SIDES.map((x,i)=>{const n=MB.sides[i]||0;return `<div class="row between" style="gap:6px"><span class="small" style="flex:1">${esc(x[0])}</span>${n?`<button class="ghost" style="width:36px;padding:4px" data-ms="${i}" data-d="-1">−</button><b class="num" style="min-width:24px;text-align:center">${String(n).replace(".",",")}</b>`:""}<button class="${n?"chk on":"ghost"}" style="width:36px;padding:4px" data-ms="${i}" data-d="1">+</button></div>`;}).join("")}</div>
+  <div class="row between" style="margin-top:6px"><b id="mb-t" class="num">${t.k} kcal · ${t.p} g proteína</b><button class="primary" id="mb-save" style="width:auto">Guardar ${esc(MB.m.toLowerCase())}</button></div></div>`;}
 /* Comida según el tipo de día del ciclo 4x4 */
 const DAYFOOD={
   dia:{n:"Turno de día",act:1.5,pan:"1½ marraquetas",tips:["Desayuno fuerte antes de las 08:00: pan con 2 huevos y leche.","Lleva almuerzo con proteína (pollo, carne o legumbres) y una colación a las 16:00.","Cena liviana al llegar: no te acuestes muy lleno."]},
@@ -685,10 +703,11 @@ function vComida(){
   let h=`${df?`<div class="note small">Hoy es <b>${esc(df.n.toLowerCase())}</b>: tu meta es ${t.kcal} kcal y ${t.prot} g de proteína. El pan que te gusta cabe: hasta <b>${df.pan}</b> repartidas en el día.</div>`:`<div class="note small">Guarda tu ciclo de turnos en Hoy para que la meta cambie según el día.</div>`}<div class="kpis"><div class="kpi"><b>${kc}</b><span>de ${t.kcal} kcal</span></div><div class="kpi"><b>${pr} g</b><span>de ${t.prot} g proteína</span></div><div class="kpi"><b>${Math.max(0,t.kcal-kc)}</b><span>kcal restantes</span></div></div>
   <div class="card stack"><div class="stack" style="gap:6px"><div class="row between small"><span>Calorías</span><span class="num muted">${Math.round(kc/t.kcal*100)}%</span></div><div class="bar"><i style="width:${Math.min(100,kc/t.kcal*100)}%"></i></div>
   <div class="row between small"><span>Proteína</span><span class="num muted">${Math.round(pr/t.prot*100)}%</span></div><div class="bar"><i style="width:${Math.min(100,pr/t.prot*100)}%"></i></div></div></div>
+  ${mealBuilder()}
   ${creaCard(k)}
   ${df?`<div class="card stack"><h2>Plan de hoy</h2><ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">${df.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
   ${t.t==="noche"||t.t==="dia"?`<div class="card stack"><h2>${t.t==="noche"?"🌙 Colación del turno de noche":"Colación del turno"}</h2><p class="small muted" style="margin:0">Cuando te dé hambre, elige una (toca para anotarla). Pan sí, pero siempre con proteína.</p><div class="row" style="flex-wrap:wrap;gap:6px">${NIGHTSNACK.map((f,i)=>`<button class="ghost" style="font-size:13px;padding:8px 10px" data-snack="${i}">${esc(f[0])} · ${f[1]} kcal · ${f[2]} g</button>`).join("")}</div></div>`:""}
-  <div class="card stack"><h2>¿Qué comiste?</h2><p class="small muted" style="margin:0">Escríbelo normal, sin números de calorías. Ej: <i>1,5 marraquetas con 5 huevos y café</i>.</p>
+  <div class="card stack"><h2>O escríbelo rápido</h2><p class="small muted" style="margin:0">Escríbelo normal, sin números de calorías. Ej: <i>1,5 marraquetas con 5 huevos y café</i>.</p>
   <textarea id="ftxt" rows="2" placeholder="Ej: 2 marraquetas con palta y 3 huevos" style="width:100%;font-size:16px"></textarea>
   <button class="primary" id="fest">Calcular y anotar</button>
   <div class="small muted">O toca para sumar 1 porción:</div>
@@ -699,20 +718,31 @@ function vComida(){
   <div class="grid2"><label class="f">Calorías<input id="fk" inputmode="numeric" placeholder="350"></label><label class="f">Proteína (g)<input id="fp" inputmode="numeric" placeholder="25"></label></div>
   <button class="ghost" id="fadd">Agregar</button></div></details></div>
   <div class="card"><div class="row between"><h2>Comido hoy</h2><span class="small muted">${list.length} registros</span></div>`;
-  h+=list.length?list.map((x,i)=>`<div class="food"><span>${esc(x[0])}</span><span class="num muted">${x[1]} kcal</span><span class="num muted">${x[2]} g</span><button data-del="${i}" aria-label="Borrar">✕</button></div>`).join(""):`<p class="muted small">Aún no registras nada hoy. Elige una comida de la lista para partir.</p>`;
+  h+=list.length?[...MEALS,"Otros"].map(m=>{const it=list.map((x,i)=>[x,i]).filter(([x])=>(x[3]||"Otros")===m);if(!it.length)return "";const sk=it.reduce((a,[x])=>a+x[1],0),sp=it.reduce((a,[x])=>a+x[2],0);
+    return `<div class="row between" style="margin-top:8px"><b>${m}</b><span class="small muted num">${sk} kcal · ${sp} g</span></div>`+it.map(([x,i])=>`<div class="food"><span>${esc(x[0])}</span><span class="num muted">${x[1]} kcal</span><span class="num muted">${x[2]} g</span><button data-del="${i}" aria-label="Borrar">✕</button></div>`).join("");}).join(""):`<p class="muted small">Aún no registras nada hoy. Usa "Agregar comida" arriba.</p>`;
   h+=`</div><div class="card stack"><h2>Guía rápida</h2><ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
   <li>Reparte la proteína en 3–4 comidas de ${Math.round(t.prot/4)}–${Math.round(t.prot/3)} g.</li>
   <li>Llena medio plato con verduras y un cuarto con carbohidratos (arroz, papa, legumbres).</li>
   <li>Toma ${Math.round(S.profile.weight*0.035*10)/10} litros de agua al día, más en días de entrenamiento.</li>
   <li>Antes de entrenar: algo liviano con carbohidratos, como plátano o pan con palta.</li><li>En turno de noche: comida principal antes de entrar y una colación con proteína a las 02:00.</li></ul></div>`;
   {const types=["dia","noche","viaje","libre"];h+=`<div class="card"><h2>Metas según tu ciclo</h2>`+types.map(tt=>{const cc=cyc(k);let kc2=null;if(cc){for(let i=0;i<8;i++){const x=new Date(cc.start);x.setDate(x.getDate()+i);if(CYCLE[i].t===tt){kc2=targets(iso(x));break;}}}const tg=kc2||targets();return `<div class="food" style="grid-template-columns:1fr auto auto"><span>${esc(DAYFOOD[tt].n)}${tt===t.t?" · <b>hoy</b>":""}</span><span class="num">${tg.kcal} kcal</span><span class="num muted">${tg.prot} g</span></div>`;}).join("")+`<p class="small muted" style="margin:8px 0 0">Calculado con ${S.profile.weight} kg. Cámbialo en Ajustes si no es tu peso.</p></div>`;}
-  $("#view").innerHTML=h;$("#view").oninput=null;
+  $("#view").innerHTML=h;
+  $("#view").oninput=e=>{if(e.target.id==="mb-g"){MB.g=+e.target.value.replace(",",".")||0;const t2=mbTotals();$("#mb-t").textContent=`${t2.k} kcal · ${t2.p} g proteína`;}};
+  $("#mb-p").onchange=e=>{MB.p=+e.target.value;const pr=PROT100[MB.p];MB.g=pr[3]==="g"?150:pr[0]==="Huevo"?2:1;vComida();};
   $("#fq").onchange=e=>{const f=FOODS[e.target.value];if(!f)return;$("#fn").value=f[0];$("#fk").value=f[1];$("#fp").value=f[2];};
   $("#view").onclick=e=>{
     if(e.target.id==="fadd"){const n=$("#fn").value.trim(),kk=Math.round(+$("#fk").value.replace(",",".")||0),pp=Math.round(+$("#fp").value.replace(",",".")||0);
       if(!n||!kk){toast("Escribe el nombre y las calorías");return;}(S.food[k]=S.food[k]||[]).push([n,kk,pp]);save();vComida();toast("Agregado");return;}
+    const mm=e.target.closest("[data-mm]");if(mm){MB.m=mm.dataset.mm;vComida();return;}
+    const mg=e.target.closest("[data-mg]");if(mg){MB.g=+mg.dataset.mg;vComida();return;}
+    const ms=e.target.closest("[data-ms]");if(ms){const i=ms.dataset.ms;MB.sides[i]=Math.max(0,(MB.sides[i]||0)+(+ms.dataset.d));if(!MB.sides[i])delete MB.sides[i];vComida();return;}
+    if(e.target.id==="mb-save"){const pr=PROT100[MB.p];const items=[];
+      if(pr[1]&&+MB.g){const q=+MB.g;items.push([pr[3]==="g"?`${pr[0]} ${q} g`:`${String(q).replace(".",",")} × ${pr[0]}`,Math.round(pr[3]==="g"?pr[1]*q/100:pr[1]*q),Math.round(pr[3]==="g"?pr[2]*q/100:pr[2]*q),MB.m]);}
+      for(const i in MB.sides){const n=MB.sides[i];items.push([`${String(n).replace(".",",")} × ${SIDES[i][0]}`,Math.round(SIDES[i][1]*n),Math.round(SIDES[i][2]*n),MB.m]);}
+      if(!items.length){toast("Elige la proteína o algún acompañamiento");return;}
+      (S.food[k]=S.food[k]||[]).push(...items);S.sample=false;save();const t2=mbTotals();const m0=MB.m;MB=null;vComida();toast(`${m0} guardado: ${t2.k} kcal, ${t2.p} g proteína`);return;}
     if(e.target.id==="fest"){const items=estimateFood($("#ftxt").value);if(!items.length){toast("No reconocí esa comida. Prueba con los botones o escribe ej: 2 marraquetas, 3 huevos");return;}
-      (S.food[k]=S.food[k]||[]).push(...items);S.sample=false;save();const tk=items.reduce((a,x)=>a+x[1],0),tp=items.reduce((a,x)=>a+x[2],0);vComida();toast(`Anotado: ${tk} kcal y ${tp} g de proteína`);return;}
+      items.forEach(x=>x[3]=mealDefault());(S.food[k]=S.food[k]||[]).push(...items);S.sample=false;save();const tk=items.reduce((a,x)=>a+x[1],0),tp=items.reduce((a,x)=>a+x[2],0);vComida();toast(`Anotado: ${tk} kcal y ${tp} g de proteína`);return;}
     const qb=e.target.closest("[data-q]");if(qb){const f=FDB[+qb.dataset.q];(S.food[k]=S.food[k]||[]).push([`1 × ${f[1]}`,f[2],f[3]]);S.sample=false;save();vComida();toast(`+ ${f[1]}`);return;}
     const sn=e.target.closest("[data-snack]");if(sn){const f=NIGHTSNACK[+sn.dataset.snack];(S.food[k]=S.food[k]||[]).push([f[0],f[1],f[2]]);S.sample=false;save();vComida();toast("Agregado");return;}
     const cr=e.target.closest("[data-crea]");if(cr){toggleCrea(cr.dataset.crea);vComida();return;}
@@ -812,7 +842,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v18";
+<script>var APPV="entrenador-v19";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(m&&m[0]!==APPV){if(sessionStorage.getItem("updTo")===m[0])return;sessionStorage.setItem("updTo",m[0]);
