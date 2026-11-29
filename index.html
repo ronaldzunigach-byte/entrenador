@@ -365,8 +365,18 @@ const FOODS=[
   ["Marraqueta (1 unidad)",270,8],["Palta (½ unidad)",160,2],["Huevo (1)",75,6],["Pechuga de pollo 150 g",250,46],
   ["Arroz cocido 1 taza",205,4],["Porotos o lentejas 1 taza",230,16],["Yogur proteico",120,15],["Leche 1 vaso",125,8],
   ["Avena 50 g",190,7],["Plátano",105,1],["Atún al agua 1 lata",120,26],["Carne magra 150 g",280,40],
-  ["Pasta cocida 1 taza",220,8],["Batido de proteína",120,24],["Queso fresco 50 g",110,9],["Manzana",95,0]
+  ["Pasta cocida 1 taza",220,8],["Batido de proteína",120,24],["Queso fresco 50 g",110,9],["Manzana",95,0],
+  ["Hallulla (1 unidad)",290,8],["Pan integral 2 rebanadas",140,7],["Marraqueta con 2 huevos",420,20],["Marraqueta con atún",400,34],
+  ["Pan integral con pavo y queso",330,26],["Pan pita con pollo",350,32],["Marraqueta con palta y huevo",450,15],["Leche con avena",310,15]
 ];
+/* Comida según el tipo de día del ciclo 4x4 */
+const DAYFOOD={
+  dia:{n:"Turno de día",act:1.5,pan:"1½ marraquetas",tips:["Desayuno fuerte antes de las 08:00: pan con 2 huevos y leche.","Lleva almuerzo con proteína (pollo, carne o legumbres) y una colación a las 16:00.","Cena liviana al llegar: no te acuestes muy lleno."]},
+  noche:{n:"Turno de noche + máquinas",act:1.65,pan:"2 marraquetas",tips:["Después de dormir: almuerzo normal y algo con carbohidratos 1 hora antes de las máquinas (plátano o pan con palta).","Cena completa antes de entrar al turno (19:00).","Colación de turno a las 01:00–02:00 (abajo) en vez de picar. Al salir, algo liviano con proteína y a dormir."]},
+  viaje:{n:"Viaje a casa",act:1.4,pan:"1 marraqueta",tips:["Día sentado: un poco menos de calorías.","Lleva para el viaje yogur proteico, una fruta y un sándwich de pavo; evita la comida de la carretera.","Si haces funcional en la tarde, come algo 1 hora antes."]},
+  libre:{n:"Día libre: máquinas + funcional",act:1.7,pan:"2 marraquetas",tips:["Desayuno con proteína y pan antes de las 10:00.","Después del funcional (14:00) es el mejor momento para el almuerzo más grande.","Si hay funcional en la tarde con tu señora, once con pan y algo de proteína."]}
+};
+const NIGHTSNACK=[["Marraqueta con atún",400,34],["Pan integral con pavo y queso",330,26],["Marraqueta con 2 huevos",420,20],["Yogur proteico",120,15],["Leche con avena",310,15],["Batido de proteína",120,24]];
 
 /* ---------- Estado ---------- */
 const DEFAULT={
@@ -422,12 +432,16 @@ function lastFor(k,before){
   return null;
 }
 function sessionVolume(s){let v=0,n=0;for(const k in s.sets)for(const x of s.sets[k])if(x.done){v+=toKg(x.kg,x.u)*(+x.reps||0);n++;}return{v,n};}
-function targets(){
+function dayType(dIso){const cc=cyc(dIso||iso(new Date()));return cc?cc.c.t:null;}
+function targets(dIso){
   const p=S.profile,g=GOALS[p.goal];
   const bmr=10*p.weight+6.25*p.height-5*p.age+(p.sex==="h"?5:-161);
-  const n=5;const act=n>=6?1.725:n>=4?1.55:1.375;
-  return{kcal:Math.round(bmr*act*g.kcal/10)*10,prot:Math.round(p.weight*g.prot)};
+  const t=dayType(dIso);const act=t?DAYFOOD[t].act:1.55;
+  return{kcal:Math.round(bmr*act*g.kcal/10)*10,prot:Math.round(p.weight*g.prot),t};
 }
+function creaCard(dIso){const on=S.crea&&S.crea[dIso];const dose=S.profile.creaG||5;
+  return `<div class="card row between" style="gap:10px"><div><h3>💊 Creatina ${dose} g</h3><div class="small muted">Todos los días, a cualquier hora, con agua o comida.</div></div><button class="${on?"chk on":"ghost"}" style="${on?"width:auto;padding:0 12px":""}" data-crea="${dIso}">${on?"Tomada ✓":"Marcar"}</button></div>`;}
+function toggleCrea(d){S.crea=S.crea||{};if(S.crea[d])delete S.crea[d];else S.crea[d]=true;S.sample=false;save();if(S.crea[d])toast("Creatina anotada");}
 
 /* ---------- Temporizador de descanso ---------- */
 let tInt=null,tEnd=0,actx=null;
@@ -514,6 +528,7 @@ function vHoy(){
   {const lb=S.lastBackup;const days=lb?Math.round((new Date()-new Date(lb+"T12:00:00"))/864e5):999;
    if(today&&days>=8&&Object.keys(S.sessions).length)h+=`<div class="note row between" style="gap:10px"><span>${lb?`Tu último respaldo fue hace ${days} días.`:"Aún no respaldas tus datos."} Guárdalos en Drive una vez por ciclo.</span><button class="primary" data-backup style="white-space:nowrap">Guardar</button></div>`;}
   h+=watchCard(viewDate);
+  h+=creaCard(viewDate);
   const c=cc.c;header(eye,c.n);
   const maq=c.acts.find(a=>a.id==="maq");const funcs=c.acts.filter(a=>a.id!=="maq");
   // Agenda del día
@@ -582,6 +597,7 @@ function bindHoy(day,idx,sets){
       const s=S.sessions[viewDate];if(s&&s.sets&&s.sets[k])s.sets[k].forEach(r=>{if(r.kg!=="")r.kg=String(rnd(conv(r.kg,r.u||from,to),to));r.u=to;});
       save();toast(to==="lb"?"Ahora en libras":"Ahora en kilos");vHoy();return;}
     const kb=e.target.closest("[data-knee]");if(kb&&day){const s=getSes();s.knee=s.knee||{};const k=kb.dataset.knee;s.knee[k]=!s.knee[k];if(!s.knee[k])delete s.knee[k];save();if(s.knee&&s.knee[k])toast("Anotado. La próxima vez te sugiero menos peso");vHoy();return;}
+    const cr=e.target.closest("[data-crea]");if(cr){toggleCrea(cr.dataset.crea);vHoy();return;}
     if(e.target.closest("[data-watch]")){pasteWatch();return;}
     if(e.target.closest("[data-wsave]")){const o=parseHealth($("#w-text").value);if(o){applyHealth(o,viewDate);toast("Datos del reloj guardados");vHoy();}else toast("No reconocí esos datos. Mándame una captura del cuadro.");return;}
     if(e.target.closest("[data-backup]")){shareBackup().then(()=>vHoy());return;}
@@ -624,12 +640,15 @@ function vSemana(){
 
 /* ---------- Nutrición ---------- */
 function vComida(){
-  const t=targets();const k=iso(new Date());const list=S.food[k]||[];
+  const k=iso(new Date());const t=targets(k);const list=S.food[k]||[];const df=t.t?DAYFOOD[t.t]:null;
   const kc=list.reduce((a,x)=>a+x[1],0),pr=list.reduce((a,x)=>a+x[2],0);
-  header("Nutrición · hoy","Calorías y proteína");
-  let h=`<div class="kpis"><div class="kpi"><b>${kc}</b><span>de ${t.kcal} kcal</span></div><div class="kpi"><b>${pr} g</b><span>de ${t.prot} g proteína</span></div><div class="kpi"><b>${Math.max(0,t.kcal-kc)}</b><span>kcal restantes</span></div></div>
+  header("Nutrición · hoy",df?df.n:"Calorías y proteína");
+  let h=`${df?`<div class="note small">Hoy es <b>${esc(df.n.toLowerCase())}</b>: tu meta es ${t.kcal} kcal y ${t.prot} g de proteína. El pan que te gusta cabe: hasta <b>${df.pan}</b> repartidas en el día.</div>`:`<div class="note small">Guarda tu ciclo de turnos en Hoy para que la meta cambie según el día.</div>`}<div class="kpis"><div class="kpi"><b>${kc}</b><span>de ${t.kcal} kcal</span></div><div class="kpi"><b>${pr} g</b><span>de ${t.prot} g proteína</span></div><div class="kpi"><b>${Math.max(0,t.kcal-kc)}</b><span>kcal restantes</span></div></div>
   <div class="card stack"><div class="stack" style="gap:6px"><div class="row between small"><span>Calorías</span><span class="num muted">${Math.round(kc/t.kcal*100)}%</span></div><div class="bar"><i style="width:${Math.min(100,kc/t.kcal*100)}%"></i></div>
   <div class="row between small"><span>Proteína</span><span class="num muted">${Math.round(pr/t.prot*100)}%</span></div><div class="bar"><i style="width:${Math.min(100,pr/t.prot*100)}%"></i></div></div></div>
+  ${creaCard(k)}
+  ${df?`<div class="card stack"><h2>Plan de hoy</h2><ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">${df.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+  ${t.t==="noche"||t.t==="dia"?`<div class="card stack"><h2>${t.t==="noche"?"🌙 Colación del turno de noche":"Colación del turno"}</h2><p class="small muted" style="margin:0">Cuando te dé hambre, elige una (toca para anotarla). Pan sí, pero siempre con proteína.</p><div class="row" style="flex-wrap:wrap;gap:6px">${NIGHTSNACK.map((f,i)=>`<button class="ghost" style="font-size:13px;padding:8px 10px" data-snack="${i}">${esc(f[0])} · ${f[1]} kcal · ${f[2]} g</button>`).join("")}</div></div>`:""}
   <div class="card"><h2>Agregar comida</h2><div class="stack" style="margin-top:10px">
   <label class="f">Elegir de la lista<select id="fq"><option value="">Comidas frecuentes…</option>${FOODS.map((f,i)=>`<option value="${i}">${esc(f[0])} · ${f[1]} kcal</option>`).join("")}</select></label>
   <div class="small muted">o escríbela tú:</div>
@@ -643,11 +662,14 @@ function vComida(){
   <li>Llena medio plato con verduras y un cuarto con carbohidratos (arroz, papa, legumbres).</li>
   <li>Toma ${Math.round(S.profile.weight*0.035*10)/10} litros de agua al día, más en días de entrenamiento.</li>
   <li>Antes de entrenar: algo liviano con carbohidratos, como plátano o pan con palta.</li><li>En turno de noche: comida principal antes de entrar y una colación con proteína a las 02:00.</li></ul></div>`;
+  {const types=["dia","noche","viaje","libre"];h+=`<div class="card"><h2>Metas según tu ciclo</h2>`+types.map(tt=>{const cc=cyc(k);let kc2=null;if(cc){for(let i=0;i<8;i++){const x=new Date(cc.start);x.setDate(x.getDate()+i);if(CYCLE[i].t===tt){kc2=targets(iso(x));break;}}}const tg=kc2||targets();return `<div class="food" style="grid-template-columns:1fr auto auto"><span>${esc(DAYFOOD[tt].n)}${tt===t.t?" · <b>hoy</b>":""}</span><span class="num">${tg.kcal} kcal</span><span class="num muted">${tg.prot} g</span></div>`;}).join("")+`<p class="small muted" style="margin:8px 0 0">Calculado con ${S.profile.weight} kg. Cámbialo en Ajustes si no es tu peso.</p></div>`;}
   $("#view").innerHTML=h;$("#view").oninput=null;
   $("#fq").onchange=e=>{const f=FOODS[e.target.value];if(!f)return;$("#fn").value=f[0];$("#fk").value=f[1];$("#fp").value=f[2];};
   $("#view").onclick=e=>{
     if(e.target.id==="fadd"){const n=$("#fn").value.trim(),kk=Math.round(+$("#fk").value.replace(",",".")||0),pp=Math.round(+$("#fp").value.replace(",",".")||0);
       if(!n||!kk){toast("Escribe el nombre y las calorías");return;}(S.food[k]=S.food[k]||[]).push([n,kk,pp]);save();vComida();toast("Agregado");return;}
+    const sn=e.target.closest("[data-snack]");if(sn){const f=NIGHTSNACK[+sn.dataset.snack];(S.food[k]=S.food[k]||[]).push([f[0],f[1],f[2]]);S.sample=false;save();vComida();toast("Agregado");return;}
+    const cr=e.target.closest("[data-crea]");if(cr){toggleCrea(cr.dataset.crea);vComida();return;}
     const d=e.target.closest("[data-del]");if(d){S.food[k].splice(+d.dataset.del,1);save();vComida();}};
 }
 
