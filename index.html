@@ -86,6 +86,8 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu
 .sug.up{border-left:4px solid var(--accent)}.sug.hold{border-left:4px solid var(--line)}.sug.down{border-left:4px solid var(--warn)}
 .unitb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:2px 6px;font:inherit;font-size:12px;cursor:pointer}
 .knee{font-size:13px;color:var(--warn);margin:4px 0}
+.flash{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;color:#fff;background:rgba(22,128,90,.92);animation:fl 2.5s ease forwards}
+@keyframes fl{0%,70%{opacity:1}100%{opacity:0}}
 .cred{font-size:12px;line-height:1.4;word-break:break-word}
 .exhead.zoom{grid-template-columns:1fr}
 .exhead.zoom .pic{cursor:zoom-out;padding:10px}
@@ -471,16 +473,20 @@ function toggleCrea(d){S.crea=S.crea||{};if(S.crea[d])delete S.crea[d];else S.cr
 /* ---------- Temporizador de descanso ---------- */
 let tInt=null,tEnd=0,actx=null;
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,0.35,0.7].forEach(t=>{const o=actx.createOscillator(),gn=actx.createGain();o.frequency.value=880;o.connect(gn);gn.connect(actx.destination);gn.gain.setValueAtTime(.25,actx.currentTime+t);gn.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.3);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.3);});}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}
-function startTimer(sec){
+function restNotify(){try{if(window.Notification&&Notification.permission==="granted"&&navigator.serviceWorker){navigator.serviceWorker.getRegistration().then(g=>{if(g)g.showNotification("¡A seguir!",{body:"Terminó el descanso. Siguiente serie.",tag:"descanso",renotify:true,icon:"icon-192.png"});});}}catch(e){}
+  try{const f=document.createElement("div");f.className="flash";f.textContent="¡A seguir! 💪";document.body.appendChild(f);setTimeout(()=>f.remove(),2500);}catch(e){}}
+function restShortcut(sec){location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Descanso")+"&input=text&text="+Math.max(5,Math.round(sec));}
+function startTimer(sec,fromSet){
+  if(fromSet&&S.profile.restSC)setTimeout(()=>restShortcut(sec),50);
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();}catch(e){}
   tEnd=Date.now()+sec*1000;clearInterval(tInt);const el=$("#timer");el.hidden=false;el.classList.remove("done");
-  el.innerHTML=`<b id="t-n"></b><div style="flex:1" class="small" id="t-l"></div><button data-t="-15">−15</button><button data-t="15">+15</button><button data-t="x" aria-label="Cerrar">✕</button>`;
+  el.innerHTML=`<b id="t-n"></b><div style="flex:1" class="small" id="t-l"></div><button data-t="-15">−15</button><button data-t="15">+15</button><button data-t="w" aria-label="Avisar con el reloj del iPhone">⏰</button><button data-t="x" aria-label="Cerrar">✕</button>`;
   const tick=()=>{const r=Math.max(0,Math.round((tEnd-Date.now())/1000));
     $("#t-n").textContent=`${Math.floor(r/60)}:${pad(r%60)}`;$("#t-l").textContent=r?"Descanso":"¡Siguiente serie!";
-    if(!r){clearInterval(tInt);el.classList.add("done");beep();}};
+    if(!r){clearInterval(tInt);el.classList.add("done");beep();restNotify();}};
   tick();tInt=setInterval(tick,500);
 }
-$("#timer").addEventListener("click",e=>{const t=e.target.dataset.t;if(!t)return;if(t==="x"){clearInterval(tInt);$("#timer").hidden=true;return;}tEnd+=(+t)*1000;if(tEnd<Date.now())tEnd=Date.now();if($("#timer").classList.contains("done"))startTimer(Math.max(0,(tEnd-Date.now())/1000));});
+$("#timer").addEventListener("click",e=>{const t=e.target.dataset.t;if(!t)return;if(t==="w"){restShortcut((tEnd-Date.now())/1000);return;}if(t==="x"){clearInterval(tInt);$("#timer").hidden=true;return;}tEnd+=(+t)*1000;if(tEnd<Date.now())tEnd=Date.now();if($("#timer").classList.contains("done"))startTimer(Math.max(0,(tEnd-Date.now())/1000));});
 
 /* ---------- Pestañas ---------- */
 const ICON={
@@ -640,7 +646,7 @@ function bindHoy(day,idx,sets){
       s.f[id]=!s.f[id];S.sample=false;if(!isDone(s)&&!Object.keys(s.sets||{}).length)delete S.sessions[viewDate];save();if(s.f[id])toast("Funcional marcado");vHoy();return;}
     const b=e.target.closest("[data-done]");if(b&&day){const s=getSes();const r=s.sets[b.dataset.done][b.dataset.i];
       if(!r.reps){r.reps=$(`#rp-${b.dataset.done}-${b.dataset.i}`).placeholder;}
-      r.done=!r.done;S.sample=false;save();if(r.done)startTimer(GOALS[S.profile.goal].rest);vHoy();}
+      r.done=!r.done;S.sample=false;save();if(r.done)startTimer(GOALS[S.profile.goal].rest,true);vHoy();}
   };
 }
 function navDay(k){const d=new Date(viewDate+"T12:00:00");d.setDate(d.getDate()+k);viewDate=iso(d);vHoy();}
@@ -763,6 +769,11 @@ function vAjustes(){
   <div class="card stack"><h2>Datos para calorías</h2>
   <div class="grid2"><label class="f">Peso (kg)<input id="s-weight" inputmode="decimal" value="${p.weight}"></label><label class="f">Estatura (cm)<input id="s-height" inputmode="numeric" value="${p.height}"></label>
   <label class="f">Edad<input id="s-age" inputmode="numeric" value="${p.age}"></label><label class="f">Sexo<select id="s-sex">${opt({h:"Hombre",m:"Mujer"},p.sex)}</select></label></div></div>
+  <div class="card stack"><h2>Aviso al terminar el descanso</h2>
+  <p class="small muted" style="margin:0">Con la app abierta suena, vibra la pantalla en verde y llega un aviso. Si bloqueas el teléfono, iPhone pausa la app: para eso usa el atajo <b>Descanso</b> (pone un temporizador del Reloj, que sí suena con la pantalla apagada).</p>
+  <button class="ghost" id="n-perm">${window.Notification&&Notification.permission==="granted"?"Avisos activados ✓":"Activar avisos"}</button>
+  <label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="s-restSC" ${S.profile.restSC?"checked":""} style="width:auto"> <span class="small">Al marcar una serie, abrir el atajo <b>Descanso</b> (temporizador del Reloj)</span></label>
+  <button class="ghost" id="sc-test">Probar el atajo Descanso (90 s)</button></div>
   <div class="card stack"><h2>Kilos y libras</h2><p class="small muted" style="margin:0">Muchas máquinas vienen en libras. En cada ejercicio toca <b>Kg ⇄</b> para anotar en libras. 1 lb = 0,45 kg · 10 lb ≈ 4,5 kg · 100 lb ≈ 45 kg.</p>
   <div class="row" style="gap:8px;align-items:center"><input id="cv-n" inputmode="decimal" placeholder="330" style="max-width:110px"><select id="cv-u" style="max-width:120px"><option value="lb">lb → kg</option><option value="kg">kg → lb</option></select><b id="cv-r" class="num"></b></div></div>
   <div class="card stack"><h2>Respaldo en Google Drive</h2><p class="small muted" style="margin:0">Tus datos viven en este teléfono. Toca <b>Guardar en Drive</b>, elige la app <b>Drive</b> y luego <b>Subir</b>. ${S.lastBackup?`Último respaldo: ${esc(S.lastBackup.slice(8,10)+"/"+S.lastBackup.slice(5,7))}.`:"Aún no has hecho ningún respaldo."}</p>
@@ -778,8 +789,10 @@ function vAjustes(){
     if(id==="cv-n"||id==="cv-u"){const v=num($("#cv-n").value);const u=$("#cv-u").value;$("#cv-r").textContent=v?(u==="lb"?`= ${(v*LB).toFixed(1).replace(".",",")} kg`:`= ${(v/LB).toFixed(1).replace(".",",")} lb`):"";return;}
     if(id==="b-file"&&e.type==="change"){const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.profile)throw 0;S=Object.assign(structuredClone(DEFAULT),o);save();toast("Respaldo cargado");render();}catch(err){toast("Ese archivo no es un respaldo válido");}});return;}
     if(!id.startsWith("s-"))return;const f=id.slice(2);
-    p[f]=["weight","height","age"].includes(f)?num(e.target.value):e.target.value;S.sample=false;save();};
+    p[f]=f==="restSC"?e.target.checked:["weight","height","age"].includes(f)?num(e.target.value):e.target.value;S.sample=false;save();};
   $("#view").onclick=e=>{
+    if(e.target.id==="n-perm"){if(!window.Notification){toast("Este iPhone no permite avisos aquí. Usa el atajo Descanso.");return;}Notification.requestPermission().then(r=>{toast(r==="granted"?"Avisos activados":"Avisos no permitidos");vAjustes();});return;}
+    if(e.target.id==="sc-test"){restShortcut(90);return;}
     if(e.target.id==="b-drive"){shareBackup();return;}
     if(e.target.id==="b-copy"){const t=JSON.stringify(S);
       (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Respaldo copiado")).catch(()=>{$("#restore").hidden=false;$("#b-text").value=t;$("#b-text").select();toast("Selecciona y copia el texto");});}
@@ -799,7 +812,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v17";
+<script>var APPV="entrenador-v18";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(m&&m[0]!==APPV){if(sessionStorage.getItem("updTo")===m[0])return;sessionStorage.setItem("updTo",m[0]);
