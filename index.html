@@ -413,9 +413,11 @@ const PLAN=[["Pierna completa",["sentadilla","prensa","rumano","femoral","extens
             ["Empuje",["inclinado","lateral","frances","plancha"]],
             ["Tirón",["remoSent","face","martillo","crunch"]],
             ["Glúteo y core",["hip","zancada","gemelo","plancha"]]];
+const ISO=new Set(["extension","femoral","femoral_sent_k","lateral","lateral_polea","face","curl","curl_polea","curl_scott","curl_db","martillo","martillo_cuerda","triceps","triceps_cuerda","frances","overhead_db","pecdeck_k","cruce_k","cruce_bajo","abductora_k","patada_polea","pajaros_maq","pajaros_db","pullover"]);
+function exRank(k){const m=E[k]&&E[k].m;return m==="Core"||m==="Gemelos"?3:ISO.has(k)?2:1;}
 function workouts(){
   const g=GOALS[S.profile.goal];const extra=S.profile.level==="avanzado"?1:0;
-  return PLAN.map(([name,ex],wi)=>({name,ex:ex.map((k,j)=>{const hv=g.heavy&&j===0&&wi<2&&!KNEE(k)&&k!=="rumano";return{k,sets:g.sets+(j<2&&!KNEE(k)?extra:0)+(hv?1:0),reps:E[k].t?"30–45 s":KNEE(k)?"10–15":(hv?g.heavy:g.reps)};})}));
+  return PLAN.map(([name,ex0],wi)=>{const base=ex0.length;const ex=[...ex0,...(((S.extra||{})[wi])||[]).filter(k=>E[k]&&!ex0.includes(k))];return{name,ex:ex.map((k,j)=>{const hv=g.heavy&&j===0&&wi<2&&!KNEE(k)&&k!=="rumano";return{k,sets:g.sets+(j<2&&!KNEE(k)?extra:0)+(hv?1:0),reps:E[k].t?"30–45 s":KNEE(k)?"10–15":(hv?g.heavy:g.reps),xtra:j>=base};}).map((x,i)=>[x,i]).sort((a,b)=>exRank(a[0].k)-exRank(b[0].k)||a[1]-b[1]).map(a=>a[0]),base};});
 }
 function cyc(dIso){const st=S.profile.cycleStart;if(!st)return null;
   const diff=Math.round((new Date(dIso+"T12:00:00")-new Date(st+"T12:00:00"))/864e5);const i=((diff%8)+8)%8;
@@ -563,14 +565,15 @@ function vHoy(){
   h+=`<div class="kpis"><div class="kpi"><b>${vol.n}/${total}</b><span>series hechas</span></div><div class="kpi"><b>${Math.round(vol.v).toLocaleString("es-CL")}</b><span>kg de volumen</span></div><div class="kpi"><b>${GOALS[S.profile.goal].rest}s</b><span>descanso</span></div></div>`;
   h+=`<div class="card">`;
   const sw=(ses&&ses.swap)||{};
-  day.ex.forEach(x0=>{
+  h+=`<div class="small muted" style="margin:-2px 0 8px">Hazlos en este orden: primero los ejercicios grandes (varios músculos), después los de un solo músculo y al final abdomen y gemelos.</div>`;
+  day.ex.forEach((x0,ix)=>{
     const x=Object.assign({},x0,{k:sw[x0.k]||x0.k});
     const last=lastFor(x.k,viewDate);const u=unitOf(x.k);
     const sg=suggest(x.k,viewDate,x);
     const rows=sets[x.k]||Array.from({length:x.sets},()=>({kg:sg?String(sg.v):"",reps:"",done:false,u}));
     while(rows.length<x.sets)rows.push({kg:sg?String(sg.v):"",reps:"",done:false,u});
     sets[x.k]=rows;
-    h+=`<div class="ex"><div class="exhead"><div class="pic">${eqSvg(x.k)}</div><div class="stack" style="gap:4px;min-width:0"><h3>${esc(exName(x.k))}</h3><div class="small muted">${esc(eqOf(x.k).n)}</div><div><span class="pill">${x.sets} × ${esc(x.reps)}</span></div></div></div><details class="how"><summary>Cómo se hace</summary><p>${esc(EQMAP[x.k][2])}</p></details>${ALT[x0.k]?`<details class="how alt"><summary>¿Máquina ocupada? Cambiar ejercicio</summary><div class="alts">${[x0.k,...ALT[x0.k]].filter(a=>a!==x.k).map(a=>`<button class="altb" data-swap="${x0.k}" data-to="${a}"><span class="pic">${eqSvg(a)}</span><span><b>${esc(exName(a))}</b><br><span class="small muted">${esc(eqOf(a).n)}${a===x0.k?" · original":""}</span></span></button>`).join("")}</div></details>`:""}`;
+    h+=`<div class="ex"><div class="exhead"><div class="pic">${eqSvg(x.k)}</div><div class="stack" style="gap:4px;min-width:0"><h3><span class="pill" style="margin-right:6px">${ix+1}</span>${esc(exName(x.k))}</h3>${x0.xtra?`<button class="ghost small" style="padding:2px 8px;font-size:12px;width:auto" data-rmx="${x0.k}">Quitar de la rutina</button>`:""}<div class="small muted">${esc(eqOf(x.k).n)}</div><div><span class="pill">${x.sets} × ${esc(x.reps)}</span></div></div></div><details class="how"><summary>Cómo se hace</summary><p>${esc(EQMAP[x.k][2])}</p></details>${ALT[x0.k]?`<details class="how alt"><summary>¿Máquina ocupada? Cambiar ejercicio</summary><div class="alts">${[x0.k,...ALT[x0.k]].filter(a=>a!==x.k).map(a=>`<button class="altb" data-swap="${x0.k}" data-to="${a}"><span class="pic">${eqSvg(a)}</span><span><b>${esc(exName(a))}</b><br><span class="small muted">${esc(eqOf(a).n)}${a===x0.k?" · original":""}</span></span></button>`).join("")}</div></details>`:""}`;
     h+=`<div class="last">${last?`Última vez (${last.d.slice(8)}/${last.d.slice(5,7)}): `+last.sets.map(s=>`${s.kg} ${s.u||"kg"} × ${s.reps}`).join(" · ")+(last.knee?" · molestó la rodilla":""):esc(E[x.k].m)+(START[x.k]?" · primera vez anotando en la app":" · primera vez, elige un peso que te deje 2 repeticiones en reserva")}</div>`;
     if(sg)h+=`<div class="sug ${sg.kind}">Hoy: <b>${String(sg.v).replace(".",",")} ${sg.u}</b> <span class="muted">(${other(sg.v,sg.u)})</span><br><span class="small">${esc(sg.msg)}</span></div>`;
     if(KNEE(x.k)){const kp=ses&&ses.knee&&ses.knee[x.k];h+=`<div class="knee">Rodilla: baja solo hasta donde no duela (máx. 90°), no bloquees la rodilla arriba y sube y baja lento. Si duele, cambia de ejercicio.</div><button class="${kp?"chk on":"ghost"}" style="width:auto;padding:0 12px;margin-bottom:6px" data-knee="${x.k}">${kp?"Molestó la rodilla ✓ (bajará el peso la próxima vez)":"¿Te molestó la rodilla?"}</button>`;}
@@ -578,6 +581,8 @@ function vHoy(){
     rows.forEach((r,i)=>{h+=`<span class="muted num">${i+1}</span><input inputmode="decimal" id="kg-${x.k}-${i}" data-k="${x.k}" data-i="${i}" data-fld="kg" value="${esc(r.kg)}" placeholder="0"><input inputmode="numeric" id="rp-${x.k}-${i}" data-k="${x.k}" data-i="${i}" data-fld="reps" value="${esc(r.reps)}" placeholder="${esc(x.reps.split("–")[1]||x.reps).replace(/\D/g,"")}"><button class="chk ${r.done?"on":""}" data-done="${x.k}" data-i="${i}" aria-label="Marcar serie ${i+1}">✓</button>`;});
     h+=`</div></div>`;
   });
+  {const have=new Set(day.ex.map(x=>x.k));const groups={};for(const k in E){if(have.has(k))continue;(groups[E[k].m]=groups[E[k].m]||[]).push(k);}
+   h+=`<div class="stack" style="gap:6px;margin-top:8px"><h3>➕ Agregar otro ejercicio a ${esc(day.name)}</h3><div class="small muted">Queda guardado en esta rutina y se ordena solo según el tipo de ejercicio.</div><div class="row" style="gap:6px"><select id="addx" style="flex:1;min-width:0"><option value="">Elegir ejercicio…</option>${Object.keys(groups).map(m=>`<optgroup label="${esc(m)}">${groups[m].map(k=>`<option value="${k}">${esc(exName(k))}</option>`).join("")}</optgroup>`).join("")}</select><button class="primary" data-addx="${idx}" style="width:auto">Agregar</button></div></div>`;}
   h+=`</div>`;
   if(S.profile.injuries)h+=`<div class="note">Ojo con: ${esc(S.profile.injuries)}. Si un ejercicio molesta, baja el peso o cámbialo por uno similar sin dolor. Pregúntale a tu traumatólogo o kinesiólogo qué cargas y ejercicios de pierna son seguros para ti.</div>`;
   $("#view").innerHTML=h;bindHoy(day,idx,sets);
@@ -598,6 +603,8 @@ function bindHoy(day,idx,sets){
       save();toast(to==="lb"?"Ahora en libras":"Ahora en kilos");vHoy();return;}
     const kb=e.target.closest("[data-knee]");if(kb&&day){const s=getSes();s.knee=s.knee||{};const k=kb.dataset.knee;s.knee[k]=!s.knee[k];if(!s.knee[k])delete s.knee[k];save();if(s.knee&&s.knee[k])toast("Anotado. La próxima vez te sugiero menos peso");vHoy();return;}
     const cr=e.target.closest("[data-crea]");if(cr){toggleCrea(cr.dataset.crea);vHoy();return;}
+    const ax=e.target.closest("[data-addx]");if(ax){const k=$("#addx").value;if(!k){toast("Elige un ejercicio");return;}S.extra=S.extra||{};const wi=+ax.dataset.addx;const l=S.extra[wi]=S.extra[wi]||[];if(!l.includes(k))l.push(k);S.sample=false;save();toast("Agregado: "+exName(k));vHoy();return;}
+    const rx=e.target.closest("[data-rmx]");if(rx){const k=rx.dataset.rmx;for(const wi in (S.extra||{}))S.extra[wi]=S.extra[wi].filter(z=>z!==k);save();toast("Quitado");vHoy();return;}
     if(e.target.closest("[data-watch]")){pasteWatch();return;}
     if(e.target.closest("[data-wsave]")){const o=parseHealth($("#w-text").value);if(o){applyHealth(o,viewDate);toast("Datos del reloj guardados");vHoy();}else toast("No reconocí esos datos. Mándame una captura del cuadro.");return;}
     if(e.target.closest("[data-backup]")){shareBackup().then(()=>vHoy());return;}
