@@ -78,6 +78,12 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu
 .eqi .pad{fill:var(--soft);stroke:var(--accent)}
 .eqi .padl{stroke:var(--accent)}
 .eqi .fl{stroke:var(--line)}
+.exhead .pic{cursor:zoom-in}
+.exhead.zoom{grid-template-columns:1fr}
+.exhead.zoom .pic{cursor:zoom-out;padding:10px}
+.alts{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.altb{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center;text-align:left;background:var(--bg);border:1px solid var(--line);padding:6px;font-weight:500}
+.altb .pic{padding:2px}
 details.how{margin-top:6px;font-size:13px}
 details.how summary{cursor:pointer;color:var(--accent);font-weight:600}
 details.how p{margin:4px 0 0;color:var(--ink)}
@@ -198,6 +204,92 @@ const EQMAP={
   gemelo:["talones","talones","Sube en punta de pies lo más alto posible y baja hasta estirar el talón."],
   plancha:["colchoneta","colchoneta","Codos bajo los hombros, cuerpo recto de cabeza a talones, aprieta el abdomen."],
   crunch:["polea_alta","colchoneta","Enrolla el tronco llevando el pecho hacia la cadera, sin tirar con los brazos."]
+};
+/* ---------- Más máquinas y alternativas (por si una está ocupada) ---------- */
+Object.assign(EQ,{
+  maq_pecho:{n:"Máquina de press de pecho",s:`${FLOOR}<rect x="28" y="54" width="28" height="6" rx="2" class="pad"/><line x1="30" y1="54" x2="26" y2="18" stroke-width="7" class="padl"/><line x1="40" y1="60" x2="40" y2="74"/><path d="M34 30h22M34 40h22" stroke-width="3"/><rect x="54" y="26" width="6" height="18" rx="2" class="pl"/><rect x="88" y="10" width="18" height="64" rx="2"/>${STACK(89,40)}<line x1="60" y1="35" x2="88" y2="20"/>`},
+  pecdeck:{n:"Pec deck (aperturas en máquina)",s:`${FLOOR}<rect x="48" y="54" width="24" height="6" rx="2" class="pad"/><rect x="54" y="16" width="12" height="38" rx="3" class="pad"/><line x1="60" y1="60" x2="60" y2="74"/><path d="M54 24 Q34 24 30 40" stroke-width="5" class="padl"/><path d="M66 24 Q86 24 90 40" stroke-width="5" class="padl"/><rect x="94" y="12" width="16" height="62" rx="2"/>${STACK(94,40)}`},
+  cruce:{n:"Cruce de poleas",s:`${FLOOR}<rect x="6" y="6" width="14" height="68" rx="2"/><rect x="100" y="6" width="14" height="68" rx="2"/><circle cx="22" cy="12" r="3"/><circle cx="98" cy="12" r="3"/><line x1="22" y1="14" x2="52" y2="44"/><line x1="98" y1="14" x2="68" y2="44"/><rect x="48" y="42" width="8" height="5" rx="2" class="pl"/><rect x="64" y="42" width="8" height="5" rx="2" class="pl"/>${STACK(5,42).replace('width="16"','width="14"')}`},
+  smith:{n:"Máquina Smith (barra guiada)",s:`${FLOOR}<line x1="26" y1="6" x2="26" y2="74" stroke-width="3"/><line x1="94" y1="6" x2="94" y2="74" stroke-width="3"/><line x1="26" y1="6" x2="94" y2="6"/><line x1="32" y1="10" x2="32" y2="74" class="fl"/><line x1="88" y1="10" x2="88" y2="74" class="fl"/>${BAR(12,108,36,11)}<rect x="29" y="32" width="6" height="8" rx="1"/><rect x="85" y="32" width="6" height="8" rx="1"/>`},
+  hack:{n:"Sentadilla hack (máquina)",s:`${FLOOR}<line x1="30" y1="74" x2="86" y2="8" stroke-width="3"/><g transform="rotate(-50 62 40)"><rect x="46" y="34" width="32" height="10" rx="3" class="pad"/></g><path d="M72 22l10 -6M78 30l10 -6" stroke-width="4" class="padl"/><rect x="20" y="66" width="34" height="6" rx="2" class="pl"/><circle cx="92" cy="12" r="7" class="pl"/>`},
+  femoral_sentado:{n:"Curl femoral sentado",s:`${FLOOR}<rect x="20" y="44" width="36" height="7" rx="2" class="pad"/><line x1="22" y1="44" x2="18" y2="14" stroke-width="7" class="padl"/><line x1="36" y1="51" x2="36" y2="74"/><circle cx="62" cy="38" r="5" class="pad"/><line x1="56" y1="48" x2="64" y2="62" stroke-width="3"/><circle cx="64" cy="62" r="5" class="pad"/><rect x="90" y="18" width="16" height="56" rx="2"/>${STACK(90,40)}`},
+  maq_hombro:{n:"Máquina de press de hombro",s:`${FLOOR}<rect x="34" y="54" width="28" height="6" rx="2" class="pad"/><line x1="38" y1="54" x2="36" y2="18" stroke-width="7" class="padl"/><line x1="48" y1="60" x2="48" y2="74"/><path d="M46 14h22" stroke-width="3"/><rect x="66" y="8" width="6" height="14" rx="2" class="pl"/><rect x="88" y="8" width="18" height="66" rx="2"/>${STACK(89,40)}`},
+  maq_remo:{n:"Máquina de remo (pecho apoyado)",s:`${FLOOR}<rect x="20" y="56" width="26" height="6" rx="2" class="pad"/><rect x="52" y="28" width="8" height="26" rx="3" class="pad"/><line x1="56" y1="54" x2="56" y2="74"/><line x1="32" y1="62" x2="32" y2="74"/><path d="M62 30h16v8" stroke-width="3"/><rect x="88" y="14" width="18" height="60" rx="2"/>${STACK(89,40)}`},
+  banco_plano:{n:"Banco plano y mancuernas",s:`${FLOOR}<rect x="26" y="50" width="68" height="7" rx="2" class="pad"/><line x1="34" y1="57" x2="34" y2="74"/><line x1="86" y1="57" x2="86" y2="74"/>${DB(40,36)}${DB(80,36)}`},
+  paralelas:{n:"Paralelas (fondos)",s:`${FLOOR}<line x1="30" y1="30" x2="30" y2="74" stroke-width="3"/><line x1="90" y1="30" x2="90" y2="74" stroke-width="3"/><line x1="22" y1="30" x2="54" y2="30" stroke-width="5" class="padl"/><line x1="66" y1="30" x2="98" y2="30" stroke-width="5" class="padl"/>`},
+  abductora:{n:"Máquina abductora",s:`${FLOOR}<rect x="38" y="48" width="44" height="7" rx="2" class="pad"/><rect x="54" y="16" width="12" height="32" rx="3" class="pad"/><line x1="60" y1="55" x2="60" y2="74"/><rect x="32" y="40" width="6" height="16" rx="2" class="pl"/><rect x="82" y="40" width="6" height="16" rx="2" class="pl"/>`},
+  maq_gemelo:{n:"Máquina de gemelos sentado",s:`${FLOOR}<rect x="20" y="50" width="30" height="6" rx="2" class="pad"/><line x1="34" y1="56" x2="34" y2="74"/><rect x="52" y="40" width="26" height="7" rx="2" class="pad"/><rect x="56" y="66" width="18" height="6" rx="1"/><line x1="78" y1="44" x2="96" y2="44" stroke-width="3"/><rect x="94" y="34" width="6" height="20" rx="2" class="pl"/>`},
+  predicador:{n:"Banco Scott (predicador)",s:`${FLOOR}<rect x="34" y="54" width="24" height="6" rx="2" class="pad"/><line x1="46" y1="60" x2="46" y2="74"/><line x1="60" y1="50" x2="78" y2="30" stroke-width="7" class="padl"/><line x1="70" y1="50" x2="70" y2="74"/>${BAR(66,114,26,9)}`},
+  romano:{n:"Banco romano (hiperextensiones)",s:`${FLOOR}<line x1="20" y1="74" x2="80" y2="30" stroke-width="3"/><g transform="rotate(-36 66 40)"><rect x="52" y="34" width="26" height="8" rx="3" class="pad"/></g><circle cx="34" cy="62" r="5" class="pad"/><line x1="80" y1="30" x2="80" y2="74"/>`}
+});
+const MORE={
+  maq_pecho_k:["Press de pecho en máquina","Pecho","maq_pecho","Espalda pegada al respaldo, empuja sin bloquear los codos y vuelve lento."],
+  smith_banca:["Press banca en máquina Smith","Pecho","smith","Baja la barra guiada a la mitad del pecho; ideal si no tienes quien te asista."],
+  db_banca:["Press banca con mancuernas","Pecho","banco_plano","Baja las mancuernas a los costados del pecho y empuja juntándolas arriba."],
+  cruce_k:["Cruce de poleas","Pecho","cruce","Un paso adelante, brazos semiflexionados, junta las manos frente al pecho."],
+  pecdeck_k:["Aperturas en pec deck","Pecho","pecdeck","Codos a la altura del pecho, junta los brazos apretando el pecho."],
+  smith_incl:["Press inclinado en Smith","Pecho","smith","Banco a 30° dentro de la Smith; baja la barra al pecho alto."],
+  cruce_bajo:["Cruce de poleas de abajo hacia arriba","Pecho","cruce","Poleas abajo, sube las manos hasta la altura del mentón."],
+  maq_hombro_k:["Press de hombro en máquina","Hombros","maq_hombro","Ajusta el asiento para que las manijas queden a la altura de los hombros."],
+  smith_militar:["Press militar en Smith","Hombros","smith","Sentado, barra frente a la cara, empuja hasta casi estirar."],
+  arnold:["Press Arnold","Hombros","mancuernas","Empieza con palmas hacia ti y gíralas mientras empujas hacia arriba."],
+  lateral_polea:["Elevación lateral en polea","Hombros","polea_alta","Polea abajo, brazo cruzado por delante, sube hasta el hombro."],
+  triceps_cuerda:["Extensión de tríceps con cuerda","Tríceps","polea_alta","Codos pegados, abre la cuerda abajo al final del movimiento."],
+  fondos:["Fondos en paralelas","Tríceps","paralelas","Torso recto para tríceps; baja hasta 90° en los codos."],
+  overhead_db:["Extensión sobre la cabeza con mancuerna","Tríceps","mancuernas","Sentado, mancuerna detrás de la cabeza, estira los brazos arriba."],
+  plancha_lat:["Plancha lateral","Core","colchoneta","Codo bajo el hombro, cadera arriba, 20–30 s por lado."],
+  colgado:["Elevación de piernas colgado","Core","barrafija","Colgado de la barra, sube las rodillas al pecho sin balancearte."],
+  smith_sent:["Sentadilla en Smith","Piernas","smith","Pies un poco adelante de la barra, baja controlado hasta el paralelo."],
+  hack_k:["Sentadilla hack","Piernas","hack","Espalda pegada al respaldo, baja hasta 90° y empuja con los talones."],
+  goblet:["Sentadilla goblet","Piernas","mancuernas","Mancuerna pegada al pecho, codos entre las rodillas al bajar."],
+  bulgara:["Sentadilla búlgara","Piernas","banco_plano","Pie de atrás sobre el banco, baja la rodilla trasera casi al suelo."],
+  rumano_db:["Peso muerto rumano con mancuernas","Femoral","mancuernas","Cadera atrás, mancuernas pegadas a las piernas, espalda recta."],
+  hiper:["Hiperextensiones","Femoral","romano","Baja el tronco con la espalda recta y sube apretando glúteos."],
+  pullthrough:["Pull-through en polea","Glúteo","polea_baja","De espaldas a la polea, cuerda entre las piernas, empuja la cadera adelante."],
+  femoral_sent_k:["Curl femoral sentado","Femoral","femoral_sentado","Rodillo sobre los tobillos, lleva los talones hacia abajo y atrás."],
+  gemelo_sent:["Gemelos sentado en máquina","Gemelos","maq_gemelo","Rodillas bajo la almohadilla, sube los talones y baja lento."],
+  gemelo_prensa:["Gemelos en prensa","Gemelos","prensa","Solo la punta de los pies en la plataforma, empuja con los tobillos."],
+  hip_smith:["Hip thrust en Smith","Glúteo","smith","Espalda alta en el banco, barra guiada sobre la cadera."],
+  patada_polea:["Patada de glúteo en polea","Glúteo","polea_baja","Tobillera en la polea baja, lleva la pierna atrás sin arquear la espalda."],
+  abductora_k:["Abductora","Glúteo","abductora","Abre las piernas contra las almohadillas y vuelve lento."],
+  step_up:["Subida al cajón","Piernas","talones","Sube con una pierna empujando con el talón, baja controlado."],
+  maq_remo_k:["Remo en máquina con pecho apoyado","Espalda","maq_remo","Pecho en la almohadilla, tira los codos atrás juntando los omóplatos."],
+  remo_db:["Remo con mancuerna a una mano","Espalda","banco_plano","Rodilla y mano en el banco, tira la mancuerna hacia la cadera."],
+  asistidas:["Dominadas asistidas","Espalda","barrafija","Rodillas en la plataforma de la máquina, sube hasta pasar el mentón."],
+  jalon_cerrado:["Jalón agarre cerrado","Espalda","polea_alta","Agarre en V, tira hacia el pecho bajo con el tronco algo atrás."],
+  pullover:["Pullover en polea","Espalda","polea_alta","Brazos casi rectos, baja la barra hasta los muslos."],
+  pajaros_maq:["Pájaros en pec deck invertido","Hombros","pecdeck","Mirando al respaldo, abre los brazos atrás a la altura de los hombros."],
+  pajaros_db:["Pájaros con mancuernas","Hombros","mancuernas","Inclinado adelante, abre los brazos hacia los lados."],
+  curl_polea:["Curl en polea baja","Bíceps","polea_baja","Codos fijos, sube la barra a los hombros."],
+  curl_scott:["Curl en banco Scott","Bíceps","predicador","Brazos apoyados en el atril, sube sin despegar los codos."],
+  curl_db:["Curl con mancuernas","Bíceps","mancuernas","Gira la palma hacia arriba mientras subes."],
+  martillo_cuerda:["Curl martillo con cuerda","Bíceps","polea_baja","Cuerda en polea baja, palmas enfrentadas, codos fijos."],
+  crunch_maq:["Crunch en máquina","Core","maq_pecho","Enrolla el tronco hacia adelante, sin tirar con los brazos."]
+};
+for(const k in MORE){const [n,m,eq,cue]=MORE[k];E[k]={g:n,c:n,m};EQMAP[k]=[eq,eq,cue];}
+const ALT={
+  banca:["maq_pecho_k","smith_banca","db_banca","cruce_k","pecdeck_k"],
+  inclinado:["smith_incl","db_banca","cruce_bajo","maq_pecho_k"],
+  militar:["maq_hombro_k","smith_militar","arnold"],
+  lateral:["lateral_polea","maq_hombro_k"],
+  triceps:["triceps_cuerda","fondos","overhead_db","frances"],
+  frances:["triceps_cuerda","overhead_db","fondos","triceps"],
+  plancha:["plancha_lat","colgado","crunch"],
+  crunch:["crunch_maq","colgado","plancha"],
+  sentadilla:["smith_sent","hack_k","prensa","goblet"],
+  prensa:["hack_k","smith_sent","bulgara","goblet"],
+  rumano:["rumano_db","hiper","pullthrough"],
+  femoral:["femoral_sent_k","rumano_db","hiper"],
+  extension:["bulgara","goblet","step_up"],
+  gemelo:["gemelo_sent","gemelo_prensa"],
+  hip:["hip_smith","patada_polea","abductora_k"],
+  zancada:["bulgara","step_up","goblet"],
+  remo:["maq_remo_k","remo_db","remoSent"],
+  jalon:["asistidas","jalon_cerrado","pullover"],
+  remoSent:["maq_remo_k","remo_db","remo"],
+  face:["pajaros_maq","pajaros_db"],
+  curl:["curl_polea","curl_scott","curl_db"],
+  martillo:["martillo_cuerda","curl_db"]
 };
 function eqOf(k){const m=EQMAP[k];return EQ[S.profile.equip==="casa"?m[1]:m[0]];}
 function eqSvg(k){return `<svg class="eqi" viewBox="0 0 120 80" aria-hidden="true">${eqOf(k).s}</svg>`;}
@@ -382,12 +474,14 @@ function vHoy(){
   h+=`<div class="eyebrow" style="margin-top:4px">Máquinas · ${esc(day.name)}</div>`;
   h+=`<div class="kpis"><div class="kpi"><b>${vol.n}/${total}</b><span>series hechas</span></div><div class="kpi"><b>${Math.round(vol.v).toLocaleString("es-CL")}</b><span>kg de volumen</span></div><div class="kpi"><b>${GOALS[S.profile.goal].rest}s</b><span>descanso</span></div></div>`;
   h+=`<div class="card">`;
-  day.ex.forEach(x=>{
+  const sw=(ses&&ses.swap)||{};
+  day.ex.forEach(x0=>{
+    const x=Object.assign({},x0,{k:sw[x0.k]||x0.k});
     const last=lastFor(x.k,viewDate);
     const rows=sets[x.k]||Array.from({length:x.sets},(_,i)=>({kg:last&&last.sets[Math.min(i,last.sets.length-1)]?last.sets[Math.min(i,last.sets.length-1)].kg:"",reps:"",done:false}));
     while(rows.length<x.sets)rows.push({kg:"",reps:"",done:false});
     sets[x.k]=rows;
-    h+=`<div class="ex"><div class="exhead"><div class="pic">${eqSvg(x.k)}</div><div class="stack" style="gap:4px;min-width:0"><h3>${esc(exName(x.k))}</h3><div class="small muted">${esc(eqOf(x.k).n)}</div><div><span class="pill">${x.sets} × ${esc(x.reps)}</span></div></div></div><details class="how"><summary>Cómo se hace</summary><p>${esc(EQMAP[x.k][2])}</p></details>`;
+    h+=`<div class="ex"><div class="exhead"><div class="pic">${eqSvg(x.k)}</div><div class="stack" style="gap:4px;min-width:0"><h3>${esc(exName(x.k))}</h3><div class="small muted">${esc(eqOf(x.k).n)}</div><div><span class="pill">${x.sets} × ${esc(x.reps)}</span></div></div></div><details class="how"><summary>Cómo se hace</summary><p>${esc(EQMAP[x.k][2])}</p></details>${ALT[x0.k]?`<details class="how alt"><summary>¿Máquina ocupada? Cambiar ejercicio</summary><div class="alts">${[x0.k,...ALT[x0.k]].filter(a=>a!==x.k).map(a=>`<button class="altb" data-swap="${x0.k}" data-to="${a}"><span class="pic">${eqSvg(a)}</span><span><b>${esc(exName(a))}</b><br><span class="small muted">${esc(eqOf(a).n)}${a===x0.k?" · original":""}</span></span></button>`).join("")}</div></details>`:""}`;
     h+=`<div class="last">${last?`Última vez (${last.d.slice(8)}/${last.d.slice(5,7)}): `+last.sets.map(s=>`${s.kg} kg × ${s.reps}`).join(" · "):esc(E[x.k].m)+" · primera vez, elige un peso que te deje 2 repeticiones en reserva"}</div>`;
     h+=`<div class="sets"><span class="h">#</span><span class="h">${E[x.k].t?"Lastre kg":"Kg"}</span><span class="h">${E[x.k].t?"Segundos":"Reps"}</span><span></span>`;
     rows.forEach((r,i)=>{h+=`<span class="muted num">${i+1}</span><input inputmode="decimal" id="kg-${x.k}-${i}" data-k="${x.k}" data-i="${i}" data-fld="kg" value="${esc(r.kg)}" placeholder="0"><input inputmode="numeric" id="rp-${x.k}-${i}" data-k="${x.k}" data-i="${i}" data-fld="reps" value="${esc(r.reps)}" placeholder="${esc(x.reps.split("–")[1]||x.reps).replace(/\D/g,"")}"><button class="chk ${r.done?"on":""}" data-done="${x.k}" data-i="${i}" aria-label="Marcar serie ${i+1}">✓</button>`;});
@@ -404,6 +498,8 @@ function bindHoy(day,idx,sets){
     if(!t.dataset.fld||!day)return;const s=getSes();s.sets[t.dataset.k][t.dataset.i][t.dataset.fld]=t.value.replace(",",".");save();};
   $("#view").onclick=e=>{
     const nv=e.target.closest("[data-nav]");if(nv){navDay(+nv.dataset.nav);return;}
+    const pz=e.target.closest(".exhead .pic");if(pz){pz.parentElement.classList.toggle("zoom");return;}
+    const swb=e.target.closest("[data-swap]");if(swb&&day){const s=getSes();s.swap=s.swap||{};const base=swb.dataset.swap,to=swb.dataset.to;if(to===base)delete s.swap[base];else s.swap[base]=to;S.sample=false;save();toast("Cambiado a "+exName(to));vHoy();return;}
     if(e.target.closest("[data-watch]")){pasteWatch();return;}
     if(e.target.closest("[data-backup]")){shareBackup().then(()=>vHoy());return;}
     if(e.target.id==="c-save"){const v=$("#c-start").value;if(!v){toast("Elige una fecha");return;}S.profile.cycleStart=v;S.sample=false;save();vHoy();toast("Ciclo guardado");return;}
