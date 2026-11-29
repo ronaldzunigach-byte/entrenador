@@ -308,7 +308,7 @@ const PHOTO=/*PHOTOS*/{"banco_barra": {"f": "banco_barra.jpg", "t": "USMC-101006
 /* ---------- Unidades y aumento progresivo ---------- */
 const LB=0.45359237;
 const KNEE=k=>!!E[k]&&E[k].m==="Piernas";
-const START={prensa:{v:330,u:"lb"},sentadilla:{v:70,u:"kg",ok:true},rumano:{v:70,u:"kg"},inclinado:{v:15,u:"kg",n:"por mancuerna"},jalon:{v:75,u:"lb"}};
+const START={prensa:{v:330,u:"lb"},sentadilla:{v:70,u:"kg",ok:true},banca:{v:40,u:"kg"},rumano:{v:70,u:"kg"},inclinado:{v:15,u:"kg",n:"por mancuerna"},jalon:{v:75,u:"lb"}};
 function unitOf(k){return (S.units&&S.units[k])||(START[k]?START[k].u:"kg");}
 function conv(v,from,to){v=+v||0;if(from===to)return v;return from==="lb"?v*LB:v/LB;}
 function rnd(v,u){const q=u==="lb"?2.5:0.5;return Math.round(v/q)*q;}
