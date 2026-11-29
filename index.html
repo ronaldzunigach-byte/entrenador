@@ -463,21 +463,26 @@ function parseHealth(t){if(!t)return null;
   let x=String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[  ]/g," ");
   const NUM="(\\d{1,3}(?:[.,]\\d{3})+(?![\\d])|\\d+(?:[.,]\\d+)?)";
   const num=v=>{if(/^\d{1,3}([.,]\d{3})+$/.test(v))return +v.replace(/[.,]/g,"");return +v.replace(",",".");};
-  const L={kcal:"kcal|kilocalorias|calorias(?: activas)?|energia(?: activa)?|cal",min:"min(?:utos)?(?: de ejercicio)?|ejercicio|tiempo",pasos:"pasos|steps|paso",fc:"fc|frecuencia(?: cardiaca)?|pulso|bpm|lpm|ppm|ritmo(?: cardiaco)?"};
+  const L={kcal:"kcal|kilocalorias|calorias(?: activas)?|energia(?: activa)?|cal",min:"min(?:utos)?(?: de ejercicio)?|ejercicio|tiempo",pasos:"pasos|steps|paso",
+    fcmax:"fcmax|fc max(?:ima)?|frecuencia(?: cardiaca)? maxima|pulso max(?:imo)?",fcrep:"fcrep|fc (?:en )?reposo|frecuencia(?: cardiaca)? en reposo|pulso en reposo",
+    fc:"fc|frecuencia(?: cardiaca)?(?! maxima| en reposo)|pulso(?! max| en reposo)|bpm|lpm|ppm|ritmo(?: cardiaco)?",
+    dist:"dist(?:ancia)?(?: caminando y corriendo)?|km",pisos:"pisos(?: subidos)?|tramos(?: de escaleras)?",entreno:"entreno|entrenamientos?|workout",depie:"depie|de pie|horas de pie"};
   const o={};
   for(const k in L){const lb="(?:"+L[k]+")";
     const st="(?:^|[^a-z])"+lb;
     let m=x.match(new RegExp(st+"\\s*[:=]\\s*"+NUM))||x.match(new RegExp(NUM+"[ \\t]*"+lb+"(?![a-z])(?![ \\t]*[:=])"))||x.match(new RegExp(st+"[a-z ]{0,20}:\\s*"+NUM))||x.match(new RegExp(st+"\\s+"+NUM));
-    if(m)o[k]=Math.round(num(m[1]));}
+    if(m)o[k]=k==="dist"?Math.round(+m[1].replace(",",".")*100)/100:Math.round(num(m[1]));}
   if(o.kcal==null&&o.min==null&&o.pasos==null){const ns=(x.match(new RegExp(NUM,"g"))||[]).map(num);
     if(ns.length>=3&&ns.length<=4)[o.kcal,o.min,o.pasos,o.fc]=ns.map(v=>Math.round(v));}
-  return (o.kcal!=null||o.min!=null||o.pasos!=null)?{kcal:o.kcal??null,min:o.min??null,pasos:o.pasos??null,fc:o.fc??null}:null;}
+  if(o.kcal==null&&o.min==null&&o.pasos==null)return null;const r={};for(const k of ["kcal","min","pasos","fc","dist","pisos","fcmax","fcrep","entreno","depie"])if(o[k]!=null||k==="kcal"||k==="min"||k==="pasos"||k==="fc")r[k]=o[k]??null;return r;}
 function applyHealth(o,dIso){S.health=S.health||{};S.health[dIso]=Object.assign({},S.health[dIso]||{},o);S.sample=false;save();}
 function watchCard(dIso){const w=(S.health||{})[dIso];
   let h=`<div class="card stack" style="gap:8px"><div class="row between"><h3>Apple Watch</h3>${w?`<span class="pill">Sincronizado ✓</span>`:""}</div>`;
   if(w)h+=`<div class="kpis" style="grid-template-columns:repeat(4,1fr)"><div class="kpi"><b>${w.kcal??"–"}</b><span>kcal activas</span></div><div class="kpi"><b>${w.min??"–"}</b><span>min ejercicio</span></div><div class="kpi"><b>${w.fc??"–"}</b><span>pulso prom.</span></div><div class="kpi"><b>${w.pasos!=null?(w.pasos/1000).toFixed(1)+"k":"–"}</b><span>pasos</span></div></div>`;
+  if(w){const ex=[["dist",v=>String(v).replace(".",","),"km"],["pisos",v=>v,"pisos"],["entreno",v=>v,"min entreno"],["fcmax",v=>v,"pulso máx."],["fcrep",v=>v,"pulso reposo"],["depie",v=>v,"h de pie"]].filter(([k])=>w[k]!=null);
+    if(ex.length)h+=`<div class="kpis" style="grid-template-columns:repeat(${Math.min(ex.length,3)},1fr)">${ex.map(([k,f,l])=>`<div class="kpi"><b>${f(w[k])}</b><span>${l}</span></div>`).join("")}</div>`;}
   h+=`<div class="row" style="flex-wrap:wrap"><button class="${w?"ghost":"primary"}" data-watch>${w?"Actualizar":"Pegar datos del reloj"}</button></div><label class="small muted" style="display:block">Si el botón no funciona: mantén apretado el cuadro, toca <b>Pegar</b> y luego <b>Guardar</b>.<textarea id="w-text" rows="2" placeholder="Mantén apretado aquí y toca Pegar" style="width:100%;margin-top:4px;font-size:16px"></textarea></label><button class="ghost" data-wsave>Guardar datos pegados</button></div>`;return h;}
-async function pasteWatch(){try{const t=await navigator.clipboard.readText();const o=parseHealth(t);if(o){applyHealth(o,viewDate);toast("Datos del reloj guardados");vHoy();return;}const i=$("#w-text");if(i&&t)i.value=t;toast(t?"No reconocí esos datos. Mándame una captura del cuadro de abajo.":"El portapapeles está vacío o bloqueado. Pega a mano en el cuadro de abajo.");}catch(e){const i=$("#w-text");if(i){i.focus();}toast("Pega a mano en el cuadro de abajo.");}}
+async function pasteWatch(){try{const t=await navigator.clipboard.readText();const o=parseHealth(t);if(o){S.lastWatchText=t;applyHealth(o,viewDate);toast("Datos del reloj guardados");vHoy();return;}const i=$("#w-text");if(i&&t)i.value=t;toast(t?"No reconocí esos datos. Mándame una captura del cuadro de abajo.":"El portapapeles está vacío o bloqueado. Pega a mano en el cuadro de abajo.");}catch(e){const i=$("#w-text");if(i){i.focus();}toast("Pega a mano en el cuadro de abajo.");}}
 
 /* ---------- Hoy ---------- */
 let viewDate=iso(new Date());
@@ -655,7 +660,7 @@ function vProgreso(){
   const best={};for(const d in S.sessions)for(const k in S.sessions[d].sets)for(const x of S.sessions[d].sets[k])if(x.done&&+x.kg){const kg=toKg(x.kg,x.u);const e1=kg*(1+(+x.reps||1)/30);if(!best[k]||e1>best[k].e)best[k]={e:e1,kg:+x.kg,u:x.u||"kg",reps:+x.reps,d};}
   const keys=Object.keys(best).sort((a,b)=>best[b].e-best[a].e);
   {const rows=[];for(let i=0;i<8;i++){const x=new Date();x.setDate(x.getDate()-i);const k=iso(x);const w=(S.health||{})[k];if(w)rows.push([x,w]);}
-   h+=`<div class="card"><div class="row between"><h2>Apple Watch</h2><span class="small muted">últimos 8 días</span></div>`+(rows.length?rows.map(([x,w])=>`<div class="food" style="grid-template-columns:1fr auto auto auto"><span>${DCORTO[wd(x)]} ${x.getDate()}/${x.getMonth()+1}</span><span class="num">${w.kcal??"–"} kcal</span><span class="num muted">${w.min??"–"} min</span><span class="num muted">${w.fc?w.fc+" lpm":""}</span></div>`).join(""):`<p class="muted small">Corre el atajo "Entrenador" después de entrenar y toca <b>Pegar datos del reloj</b> en Hoy.</p>`)+`</div>`;}
+   h+=`<div class="card"><div class="row between"><h2>Apple Watch</h2><span class="small muted">últimos 8 días</span></div>`+(rows.length?rows.map(([x,w])=>`<div class="food" style="grid-template-columns:1fr auto auto auto"><span>${DCORTO[wd(x)]} ${x.getDate()}/${x.getMonth()+1}</span><span class="num">${w.kcal??"–"} kcal</span><span class="num muted">${w.min??"–"} min</span><span class="num muted">${w.fc?w.fc+" lpm":""}</span>${[w.dist!=null?String(w.dist).replace(".",",")+" km":"",w.pisos!=null?w.pisos+" pisos":"",w.entreno!=null?w.entreno+" min entreno":"",w.fcmax!=null?"máx "+w.fcmax:"",w.fcrep!=null?"reposo "+w.fcrep:""].filter(Boolean).length?`<span class="small muted" style="grid-column:1/-1">${[w.dist!=null?String(w.dist).replace(".",",")+" km":"",w.pisos!=null?w.pisos+" pisos":"",w.entreno!=null?w.entreno+" min entreno":"",w.fcmax!=null?"pulso máx "+w.fcmax:"",w.fcrep!=null?"reposo "+w.fcrep:""].filter(Boolean).join(" · ")}</span>`:""}</div>`).join(""):`<p class="muted small">Corre el atajo "Entrenador" después de entrenar y toca <b>Pegar datos del reloj</b> en Hoy.</p>`)+`</div>`;}
   h+=`<div class="card"><h2>Mejores marcas</h2>`+(keys.length?keys.map(k=>`<div class="food" style="grid-template-columns:1fr auto auto"><span>${esc(exName(k))}</span><span class="num">${best[k].kg} ${best[k].u} × ${best[k].reps}</span><span class="num muted small">1RM ≈ ${Math.round(best[k].e)} kg</span></div>`).join(""):`<p class="muted small">Aún sin marcas. Tu primera sesión registrada aparecerá aquí.</p>`)+`</div>`;
   $("#view").innerHTML=h;$("#view").onclick=null;$("#view").oninput=null;
 }
@@ -713,6 +718,10 @@ function vAjustes(){
 
 try{const q=new URLSearchParams(location.search);const o=parseHealth(q.toString().replace(/&/g," "));if(o){applyHealth(o,iso(new Date()));history.replaceState(null,"",location.pathname);setTimeout(()=>toast("Datos del reloj guardados"),300);}}catch(e){}
 render();
+/* Lectura automática del reloj al abrir la app (si iOS lo permite) */
+async function autoWatch(){try{if(!navigator.clipboard||!navigator.clipboard.readText)return;const t=await navigator.clipboard.readText();if(!t||t===S.lastWatchText)return;const o=parseHealth(t);if(!o)return;
+  const d=iso(new Date());applyHealth(o,d);S.lastWatchText=t;save();toast("Datos del reloj guardados");if(S.tab==="hoy"){viewDate=d;vHoy();}}catch(e){}}
+setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(autoWatch,400);});
 })();
 </script>
 
