@@ -410,7 +410,7 @@ function workouts(){
 function cyc(dIso){const st=S.profile.cycleStart;if(!st)return null;
   const diff=Math.round((new Date(dIso+"T12:00:00")-new Date(st+"T12:00:00"))/864e5);const i=((diff%8)+8)%8;
   const start=new Date(dIso+"T12:00:00");start.setDate(start.getDate()-i);return{i,c:CYCLE[i],start};}
-function fdone(s){if(!s)return 0;let n=0;if(s.type==="funcional")n++;if(s.f){for(const k in s.f)if(s.f[k])n++;}return n;}
+function fdone(s){if(!s)return 0;let n=0;if(s.type==="funcional")n++;if(s.f){for(const k in s.f)if(s.f[k]&&k!=="tw"&&k!=="tc")n++;}return n;}
 function mdone(s){return !!s&&sessionVolume(s).n>0;}
 function isDone(s){return mdone(s)||fdone(s)>0;}
 function cycleStats(dIso){const cc=cyc(dIso);const r={m:0,f:0,days:[]};if(!cc)return r;
@@ -514,7 +514,10 @@ function vHoy(){
   if(!c.acts.length){
     h+=`<ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><li>Turno de 12 horas: hoy no toca entrenar.</li><li>Lleva colación con proteína (yogur, huevo, atún).</li><li>5–10 minutos de estiramiento antes de dormir.</li></ul>`;
   }else{
+    const trot=(id,n,hh)=>{const dn=ses&&ses.f&&ses.f[id];return `<div class="row between"><div><h3>${n}</h3><div class="small muted">${hh}</div></div><button class="${dn?"chk on":"ghost"}" style="${dn?"width:auto;padding:0 12px":""}" data-f="${id}">${dn?"Hecho ✓":"Marcar hecho"}</button></div>`;};
+    if(maq)h+=trot("tw","🏃 Trotadora · calentamiento","10 min caminando en pendiente alta a 3,5 km/h + 5 min caminando más rápido");
     if(maq){const dn=mdone(ses);h+=`<div class="row between"><div><h3>Máquinas · ${esc(W[maq.slot].name)}</h3><div class="small muted">${esc(maq.h)}</div></div><span class="pill ${dn?"":"rest"}">${dn?"Hecho ✓":"Abajo"}</span></div>`;}
+    if(maq)h+=trot("tc","🏃 Trotadora · al terminar","10 min caminata suave en pendiente a 3–3,5 km/h");
     funcs.forEach(a=>{const dn=ses&&((ses.f&&ses.f[a.id])||(a.id==="f1"&&ses.type==="funcional"));
       h+=`<div class="row between"><div><h3>${esc(a.n)}</h3><div class="small muted">${esc(a.h)}</div></div><button class="${dn?"chk on":"ghost"}" style="${dn?"width:auto;padding:0 12px":""}" data-f="${a.id}">${dn?"Hecho ✓":"Marcar hecho"}</button></div>`;});
   }
@@ -528,7 +531,7 @@ function vHoy(){
   const idx=maq.slot;const day=W[idx];
   const sets=(ses&&ses.sets)||{};
   const vol=sessionVolume({sets});const total=day.ex.reduce((a,x)=>a+x.sets,0);
-  h+=`<div class="card stack"><h2>Al llegar y al terminar</h2><ol class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+  h+=`<div class="card stack"><h2>🏃 Trotadora: al llegar y al terminar</h2><ol class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
   <li><b>Calentamiento, 10 min:</b> trotadora caminando, pendiente alta, 3,5 km/h.</li>
   <li><b>En vez de trotar 5 min</b> (te duelen los pies y cuidas la rodilla): 5 min más caminando con pendiente media a 4–4,5 km/h.</li>
   <li><b>Máquinas</b> (abajo). El peso sugerido sube de a poco solo cuando completas todas las repeticiones.</li>
