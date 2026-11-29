@@ -308,7 +308,7 @@ const PHOTO=/*PHOTOS*/{"banco_barra": {"f": "banco_barra.jpg", "t": "USMC-101006
 /* ---------- Unidades y aumento progresivo ---------- */
 const LB=0.45359237;
 const KNEE=k=>!!E[k]&&E[k].m==="Piernas";
-const START={prensa:{v:330,u:"lb"},sentadilla:{v:70,u:"kg"},rumano:{v:70,u:"kg"},inclinado:{v:15,u:"kg",n:"por mancuerna"},jalon:{v:75,u:"lb"}};
+const START={prensa:{v:330,u:"lb"},sentadilla:{v:70,u:"kg",ok:true},rumano:{v:70,u:"kg"},inclinado:{v:15,u:"kg",n:"por mancuerna"},jalon:{v:75,u:"lb"}};
 function unitOf(k){return (S.units&&S.units[k])||(START[k]?START[k].u:"kg");}
 function conv(v,from,to){v=+v||0;if(from===to)return v;return from==="lb"?v*LB:v/LB;}
 function rnd(v,u){const q=u==="lb"?2.5:0.5;return Math.round(v/q)*q;}
@@ -322,7 +322,7 @@ function suggest(k,before,x){
   if(E[k].t)return null;const u=unitOf(k);const [lo,hi]=repRange(x.reps);const knee=KNEE(k);
   const last=lastFor(k,before);
   if(!last){const st=START[k];if(!st)return null;
-    return{v:rnd(conv(st.v,st.u,u),u),u,kind:"hold",msg:`Punto de partida (aprox., lo que me contaste${st.n?", "+st.n:""}). Si te queda pesado, baja un poco.`};}
+    return{v:rnd(conv(st.v,st.u,u),u),u,kind:"hold",msg:`Punto de partida (${st.ok?"confirmado":"aprox., lo que me contaste"}${st.n?", "+st.n:""}). Si te queda pesado, baja un poco.`};}
   const w=rnd(lastW(last,u),u);const reps=last.sets.map(z=>+z.reps||0);
   if(last.knee)return{v:rnd(w*0.9,u),u,kind:"down",msg:"La última vez molestó la rodilla: baja cerca de un 10% y trabaja sin dolor."};
   if(reps.some(r=>r<lo))return{v:w,u,kind:"hold",msg:`Mismo peso hasta lograr al menos ${lo} repeticiones en cada serie.`};
