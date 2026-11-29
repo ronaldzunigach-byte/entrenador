@@ -497,6 +497,13 @@ function cycleCard(dIso){
   return h+`</div><div class="small muted">D turno de día · N turno de noche · V viaje · L libre · M máquinas hechas · F funcional hecho</div></div>`;
 }
 function setupCard(){return `<div class="card stack"><h2>Configura tu ciclo 4x4</h2><p class="small muted" style="margin:0">Pon la fecha de tu primer turno de día (08:00–20:00) del ciclo actual o del próximo. Con eso la app sabe qué te toca cada día.</p><label class="f">Primer turno de día<input type="date" id="c-start"></label><button class="primary" id="c-save">Guardar</button></div>`;}
+const TDEF={tw:{min:15,inc:15,vel:3.5},tc:{min:10,inc:5,vel:3.5}};
+function treadKcal(m,inc,vel){m=+m||0;inc=+inc||0;vel=+vel||0;if(!m||!vel)return 0;const S2=vel*1000/60,G=inc/100;
+  const vo2=vel<=6.4?0.1*S2+1.8*S2*G+3.5:0.2*S2+0.9*S2*G+3.5;return Math.round(vo2*(+S.profile.weight||75)/1000*5*m);}
+function treadVals(ses,id){const v=(ses&&ses.tread&&ses.tread[id])||{};const d=TDEF[id];return{min:v.min??"",inc:v.inc??"",vel:v.vel??"",em:v.min||d.min,ei:v.inc!==undefined&&v.inc!==""?v.inc:d.inc,ev:v.vel||d.vel};}
+function treadForm(ses,id){const v=treadVals(ses,id);const d=TDEF[id];const k=treadKcal(v.em,v.ei,v.ev);
+  const f=(fld,val,ph,lab)=>`<label class="f" style="flex:1;min-width:0">${lab}<input inputmode="decimal" data-tr="${id}" data-tf="${fld}" value="${esc(val)}" placeholder="${ph}"></label>`;
+  return `<div class="row" style="gap:6px;align-items:flex-end;margin:-2px 0 6px">${f("min",v.min,d.min,"Min")}${f("inc",v.inc,d.inc,"Incl. %")}${f("vel",v.vel,String(d.vel).replace(".",","),"km/h")}<div style="min-width:72px;text-align:right"><b id="tk-${id}" class="num">≈ ${k}</b><div class="small muted">kcal</div></div></div>`;}
 function vHoy(){
   const W=workouts();const d=new Date(viewDate+"T12:00:00");const w=wd(d);const today=iso(new Date())===viewDate;
   const eye=(today?"Hoy · ":"")+DIAS[w]+" "+d.getDate();
@@ -515,9 +522,9 @@ function vHoy(){
     h+=`<ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><li>Turno de 12 horas: hoy no toca entrenar.</li><li>Lleva colación con proteína (yogur, huevo, atún).</li><li>5–10 minutos de estiramiento antes de dormir.</li></ul>`;
   }else{
     const trot=(id,n,hh)=>{const dn=ses&&ses.f&&ses.f[id];return `<div class="row between"><div><h3>${n}</h3><div class="small muted">${hh}</div></div><button class="${dn?"chk on":"ghost"}" style="${dn?"width:auto;padding:0 12px":""}" data-f="${id}">${dn?"Hecho ✓":"Marcar hecho"}</button></div>`;};
-    if(maq)h+=trot("tw","🏃 Trotadora · calentamiento","10 min caminando en pendiente alta a 3,5 km/h + 5 min caminando más rápido");
+    if(maq)h+=trot("tw","🏃 Trotadora · calentamiento","10 min caminando en pendiente alta a 3,5 km/h + 5 min caminando más rápido")+treadForm(ses,"tw");
     if(maq){const dn=mdone(ses);h+=`<div class="row between"><div><h3>Máquinas · ${esc(W[maq.slot].name)}</h3><div class="small muted">${esc(maq.h)}</div></div><span class="pill ${dn?"":"rest"}">${dn?"Hecho ✓":"Abajo"}</span></div>`;}
-    if(maq)h+=trot("tc","🏃 Trotadora · al terminar","10 min caminata suave en pendiente a 3–3,5 km/h");
+    if(maq)h+=trot("tc","🏃 Trotadora · al terminar","10 min caminata suave en pendiente a 3–3,5 km/h")+treadForm(ses,"tc");
     funcs.forEach(a=>{const dn=ses&&((ses.f&&ses.f[a.id])||(a.id==="f1"&&ses.type==="funcional"));
       h+=`<div class="row between"><div><h3>${esc(a.n)}</h3><div class="small muted">${esc(a.h)}</div></div><button class="${dn?"chk on":"ghost"}" style="${dn?"width:auto;padding:0 12px":""}" data-f="${a.id}">${dn?"Hecho ✓":"Marcar hecho"}</button></div>`;});
   }
@@ -563,6 +570,8 @@ function vHoy(){
 function bindHoy(day,idx,sets){
   const getSes=()=>{if(!S.sessions[viewDate])S.sessions[viewDate]={idx,day:day?day.name:"",sets:sets||{},f:{}};const s=S.sessions[viewDate];s.f=s.f||{};if(day&&s.idx==null){s.idx=idx;s.day=day.name;}if(sets&&s.sets!==sets){for(const k in sets)if(!s.sets[k])s.sets[k]=sets[k];}return s;};
   $("#view").oninput=e=>{const t=e.target;
+    if(t.dataset.tr&&day){const s=getSes();s.tread=s.tread||{};const id=t.dataset.tr;s.tread[id]=s.tread[id]||{};const v=t.value.replace(",",".");if(v==="")delete s.tread[id][t.dataset.tf];else s.tread[id][t.dataset.tf]=+v||0;S.sample=false;save();
+      const tv=treadVals(s,id);const el=$("#tk-"+id);if(el)el.textContent="≈ "+treadKcal(tv.em,tv.ei,tv.ev);return;}
     if(t.id==="w-text"){const o=parseHealth(t.value);if(o){applyHealth(o,viewDate);toast("Datos del reloj guardados");vHoy();}return;}
     if(!t.dataset.fld||!day)return;const s=getSes();const r=s.sets[t.dataset.k][t.dataset.i];r[t.dataset.fld]=t.value.replace(",",".");r.u=r.u||unitOf(t.dataset.k);save();};
   $("#view").onclick=e=>{
