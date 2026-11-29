@@ -345,6 +345,8 @@ function vHoy(){
   let h=`<div class="row between"><button class="ghost" data-nav="-1">‹ Anterior</button><span class="small muted">${esc(GOALS[S.profile.goal].n)}</span><button class="ghost" data-nav="1">Siguiente ›</button></div>`;
   if(!cc){header(eye,"Tu ciclo de turnos");$("#view").innerHTML=h+setupCard();bindHoy(null,null,null);return;}
   h+=cycleCard(viewDate);
+  {const lb=S.lastBackup;const days=lb?Math.round((new Date()-new Date(lb+"T12:00:00"))/864e5):999;
+   if(today&&days>=8&&Object.keys(S.sessions).length)h+=`<div class="note row between" style="gap:10px"><span>${lb?`Tu último respaldo fue hace ${days} días.`:"Aún no respaldas tus datos."} Guárdalos en Drive una vez por ciclo.</span><button class="primary" data-backup style="white-space:nowrap">Guardar</button></div>`;}
   const c=cc.c;header(eye,c.n);
   const maq=c.acts.find(a=>a.id==="maq");const funcs=c.acts.filter(a=>a.id!=="maq");
   // Agenda del día
@@ -389,6 +391,7 @@ function bindHoy(day,idx,sets){
   $("#view").oninput=e=>{const t=e.target;if(!t.dataset.fld||!day)return;const s=getSes();s.sets[t.dataset.k][t.dataset.i][t.dataset.fld]=t.value.replace(",",".");save();};
   $("#view").onclick=e=>{
     const nv=e.target.closest("[data-nav]");if(nv){navDay(+nv.dataset.nav);return;}
+    if(e.target.closest("[data-backup]")){shareBackup().then(()=>vHoy());return;}
     if(e.target.id==="c-save"){const v=$("#c-start").value;if(!v){toast("Elige una fecha");return;}S.profile.cycleStart=v;S.sample=false;save();vHoy();toast("Ciclo guardado");return;}
     const fb=e.target.closest("[data-f]");if(fb){const s=getSes();const id=fb.dataset.f;
       if(id==="f1"&&s.type==="funcional"){delete s.type;s.f.f1=true;}
@@ -479,6 +482,15 @@ function vProgreso(){
 function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v)));return Math.ceil(v/p)*p;}
 function fmtT(v){return v>=1000?(Math.round(v/100)/10)+"t":Math.round(v)+"";}
 
+/* ---------- Respaldo ---------- */
+async function shareBackup(){
+  const d=iso(new Date());const name=`entrenador-respaldo-${d}.json`;
+  const file=new File([JSON.stringify(S)],name,{type:"application/json"});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Respaldo Mi Entrenador"});S.lastBackup=d;save();toast("Respaldo listo");if(S.tab==="ajustes")vAjustes();return;}
+  }catch(err){if(err&&err.name==="AbortError")return;}
+  toast("Este navegador no permite compartir archivos. Usa Copiar como texto.");
+}
 /* ---------- Ajustes ---------- */
 function vAjustes(){
   const p=S.profile;header("Ajustes","Tu perfil");
@@ -492,15 +504,20 @@ function vAjustes(){
   <div class="card stack"><h2>Datos para calorías</h2>
   <div class="grid2"><label class="f">Peso (kg)<input id="s-weight" inputmode="decimal" value="${p.weight}"></label><label class="f">Estatura (cm)<input id="s-height" inputmode="numeric" value="${p.height}"></label>
   <label class="f">Edad<input id="s-age" inputmode="numeric" value="${p.age}"></label><label class="f">Sexo<select id="s-sex">${opt({h:"Hombre",m:"Mujer"},p.sex)}</select></label></div></div>
-  <div class="card stack"><h2>Respaldo</h2><p class="small muted" style="margin:0">Tus datos se guardan solo en este teléfono. Copia el respaldo y pégalo en Notas o en un correo para no perderlo.</p>
-  <div class="row"><button class="primary" id="b-copy">Copiar respaldo</button><button class="ghost" id="b-show">Restaurar</button></div>
+  <div class="card stack"><h2>Respaldo en Google Drive</h2><p class="small muted" style="margin:0">Tus datos viven en este teléfono. Toca <b>Guardar en Drive</b>, elige la app <b>Drive</b> y luego <b>Subir</b>. ${S.lastBackup?`Último respaldo: ${esc(S.lastBackup.slice(8,10)+"/"+S.lastBackup.slice(5,7))}.`:"Aún no has hecho ningún respaldo."}</p>
+  <button class="primary" id="b-drive">Guardar en Drive</button>
+  <label class="f">Recuperar desde un archivo de respaldo (Drive o Archivos)<input type="file" id="b-file" accept=".json,application/json"></label>
+  <div class="row" style="flex-wrap:wrap"><button class="ghost" id="b-copy">Copiar como texto</button><button class="ghost" id="b-show">Pegar texto</button></div>
   <div id="restore" hidden class="stack"><textarea id="b-text" placeholder="Pega aquí tu respaldo"></textarea><button id="b-load">Cargar respaldo</button></div>
   <div class="row"><button class="ghost" id="b-reset">Borrar todo</button><span id="resetAsk" class="small" hidden>¿Seguro? <button id="b-reset2" style="background:var(--warn);color:#fff;padding:6px 10px">Sí, borrar</button></span></div></div>`;
   $("#view").innerHTML=h;
   const num=v=>+String(v).replace(",",".")||0;
-  $("#view").onchange=$("#view").oninput=e=>{const id=e.target.id;if(!id.startsWith("s-"))return;const f=id.slice(2);
+  $("#view").onchange=$("#view").oninput=e=>{const id=e.target.id;
+    if(id==="b-file"&&e.type==="change"){const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.profile)throw 0;S=Object.assign(structuredClone(DEFAULT),o);save();toast("Respaldo cargado");render();}catch(err){toast("Ese archivo no es un respaldo válido");}});return;}
+    if(!id.startsWith("s-"))return;const f=id.slice(2);
     p[f]=["weight","height","age"].includes(f)?num(e.target.value):e.target.value;S.sample=false;save();};
   $("#view").onclick=e=>{
+    if(e.target.id==="b-drive"){shareBackup();return;}
     if(e.target.id==="b-copy"){const t=JSON.stringify(S);
       (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Respaldo copiado")).catch(()=>{$("#restore").hidden=false;$("#b-text").value=t;$("#b-text").select();toast("Selecciona y copia el texto");});}
     if(e.target.id==="b-show")$("#restore").hidden=!$("#restore").hidden;
