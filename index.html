@@ -405,7 +405,7 @@ const FOODS=[
 /* Diccionario para anotar comida sin saber números: [palabras, nombre de la porción, kcal, proteína] */
 const FDB=[
  ["marraqueta|pan batido|pan frances","marraqueta",270,8],["hallulla|dobladita","hallulla",290,8],["pan integral|pan de molde integral","rebanada pan integral",70,3.5],["pan de molde|pan molde|rebanada","rebanada pan de molde",70,2.5],["pan pita","pan pita",170,6],["pan","pan (marraqueta)",270,8],
- ["huevo","huevo",75,6],["clara","clara de huevo",17,3.6],["palta","palta (½)",160,2],["jamon de pavo|pavo","lámina jamón de pavo",25,4],["jamon","lámina jamón",35,3.5],["quesillo","quesillo 50 g",55,6],["queso fresco|queso blanco|queso de cabra","lámina queso fresco",75,5],["queso amarillo|queso gauda|gauda|queso mantecoso|mantecoso|queso chanco|chanco","lámina queso amarillo",70,5],["queso","lámina queso",70,5],["tomate|tomates","tomate",22,1],["lechuga","lechuga",10,1],
+ ["huevo","huevo",75,6],["clara","clara de huevo",17,3.6],["palta","palta (½)",160,2],["jamon de pavo|pavo","lámina jamón de pavo",25,4],["jamon","lámina jamón",35,3.5],["quesillo","quesillo 50 g",55,6],["queso de cabra|queso cabra|cabra","lámina queso de cabra",80,6],["queso fresco|queso blanco","lámina queso fresco",75,5],["queso amarillo|queso gauda|gauda|queso mantecoso|mantecoso|queso chanco|chanco","lámina queso amarillo",70,5],["queso","lámina queso",70,5],["tomate|tomates","tomate",22,1],["lechuga","lechuga",10,1],
  ["mantequilla|margarina","cucharadita mantequilla",35,0],["mermelada","cucharada mermelada",50,0],["manjar","cucharada manjar",60,1],["azucar","cucharadita azúcar",16,0],["cafe|te\\b","café o té",5,0],
  ["leche","vaso de leche",125,8],["yogur proteico|yogurt proteico|protein","yogur proteico",120,15],["yogur|yogurt","yogur",120,5],["batido|whey|proteina en polvo","batido de proteína",120,24],["avena","avena 50 g",190,7],["granola","granola 50 g",220,5],
  ["platano","plátano",105,1],["manzana","manzana",95,0],["naranja","naranja",60,1],["pera","pera",100,1],["fruta","fruta",80,1],
@@ -429,7 +429,7 @@ const MEALS=["Desayuno","Almuerzo","Once","Cena","Colación"];
 const PROT100=[["Pollo (pechuga)",165,31,"g"],["Pollo (trutro)",210,26,"g"],["Carne de vacuno",200,27,"g"],["Carne molida",250,26,"g"],["Cerdo",240,27,"g"],["Pescado (merluza, reineta)",110,23,"g"],["Salmón",210,22,"g"],["Atún al agua",116,26,"g"],["Pavo",135,29,"g"],["Huevo",75,6,"u"],["Legumbres (taza)",230,16,"u"],["Vienesa",120,5,"u"],["Sin proteína",0,0,"u"]];
 const SIDES=[
  ["Marraqueta",270,8,"🥖 Pan"],["Hallulla",290,8,"🥖 Pan"],["Pan integral (rebanada)",70,3.5,"🥖 Pan"],["Pan de molde (rebanada)",75,2.5,"🥖 Pan"],
- ["Queso fresco / blanco (lámina 30 g)",75,5,"🧀 Para el pan"],["Quesillo (2 rebanadas, 50 g)",55,6,"🧀 Para el pan"],["Queso amarillo / gauda (lámina)",70,5,"🧀 Para el pan"],["Queso mantecoso (lámina)",75,5,"🧀 Para el pan"],
+ ["Queso fresco / blanco (lámina 30 g)",75,5,"🧀 Para el pan"],["Quesillo (2 rebanadas, 50 g)",55,6,"🧀 Para el pan"],["Queso amarillo / gauda (lámina)",70,5,"🧀 Para el pan"],["Queso mantecoso (lámina)",75,5,"🧀 Para el pan"],["Queso de cabra (lámina 30 g)",80,6,"🧀 Para el pan"],
  ["Jamón (lámina)",35,3.5,"🧀 Para el pan"],["Jamón de pavo (lámina)",25,4,"🧀 Para el pan"],["Huevo",75,6,"🧀 Para el pan"],["Palta (½)",160,2,"🧀 Para el pan"],["Tomate (1)",22,1,"🧀 Para el pan"],
  ["Mantequilla (cucharadita)",35,0,"🧀 Para el pan"],["Mermelada (cucharada)",50,0,"🧀 Para el pan"],["Manjar (cucharada)",65,1.5,"🧀 Para el pan"],
  ["Arroz (taza)",205,4,"🍚 Acompañamientos"],["Papa cocida",130,3,"🍚 Acompañamientos"],["Puré (taza)",210,4,"🍚 Acompañamientos"],["Papas fritas (porción)",365,4,"🍚 Acompañamientos"],["Fideos (taza)",220,8,"🍚 Acompañamientos"],["Choclo (taza)",140,5,"🍚 Acompañamientos"],["Quínoa (taza)",220,8,"🍚 Acompañamientos"],
@@ -446,8 +446,8 @@ function mealBuilder(){if(!MB)MB={m:mealDefault(),p:0,g:150,sides:{}};const pr=P
   <div class="row" style="gap:6px"><select id="mb-p" style="flex:1;min-width:0">${PROT100.map((x,i)=>`<option value="${i}" ${i==MB.p?"selected":""}>${esc(x[0])}</option>`).join("")}</select>
   ${pr[1]?`<label class="f" style="width:96px">${pr[3]==="g"?"Gramos":"Unidades"}<input id="mb-g" inputmode="decimal" value="${esc(MB.g)}"></label>`:""}</div>
   ${pr[1]&&pr[3]==="g"?`<div class="row" style="flex-wrap:wrap;gap:6px">${[100,150,180,200,250].map(g=>`<button class="ghost" style="width:auto;padding:6px 10px;font-size:13px" data-mg="${g}">${g} g</button>`).join("")}</div><div class="small muted">Un trozo del tamaño de la palma de la mano son unos 120–150 g.</div>`:""}
-  <div class="small muted">3. Acompañamientos (toca + para sumar)</div>
-  <div class="stack" style="gap:4px">${SIDES.map((x,i)=>{const n=MB.sides[i]||0;return (i===0||SIDES[i-1][3]!==x[3]?`<div class="small" style="font-weight:700;margin-top:6px">${x[3]}</div>`:"")+`<div class="row between" style="gap:6px"><span class="small" style="flex:1">${esc(x[0])}</span>${n?`<button class="ghost" style="width:36px;padding:4px" data-ms="${i}" data-d="-1">−</button><b class="num" style="min-width:24px;text-align:center">${String(n).replace(".",",")}</b>`:""}<button class="${n?"chk on":"ghost"}" style="width:36px;padding:4px" data-ms="${i}" data-d="1">+</button></div>`;}).join("")}</div>
+  <div class="small muted">3. Acompañamientos (toca + para sumar 1, o +½ para medio)</div>
+  <div class="stack" style="gap:4px">${SIDES.map((x,i)=>{const n=MB.sides[i]||0;return (i===0||SIDES[i-1][3]!==x[3]?`<div class="small" style="font-weight:700;margin-top:6px">${x[3]}</div>`:"")+`<div class="row between" style="gap:6px"><span class="small" style="flex:1">${esc(x[0])}</span>${n?`<button class="ghost" style="width:36px;padding:4px" data-ms="${i}" data-d="-1">−</button><b class="num" style="min-width:24px;text-align:center">${String(n).replace(".",",")}</b>`:""}<button class="ghost" style="width:40px;padding:4px;font-size:13px" data-ms="${i}" data-d="0.5" aria-label="Sumar media">+½</button><button class="${n?"chk on":"ghost"}" style="width:36px;padding:4px" data-ms="${i}" data-d="1">+</button></div>`;}).join("")}</div>
   <div class="row between" style="margin-top:6px"><b id="mb-t" class="num">${t.k} kcal · ${t.p} g proteína</b><button class="primary" id="mb-save" style="width:auto">Guardar ${esc(MB.m.toLowerCase())}</button></div></div>`;}
 /* Comida según el tipo de día del ciclo 4x4 */
 const DAYFOOD={
@@ -950,7 +950,7 @@ function vComida(){
       if(!n||!kk){toast("Escribe el nombre y las calorías");return;}(S.food[k]=S.food[k]||[]).push([n,kk,pp]);save();vComida();toast("Agregado");return;}
     const mm=e.target.closest("[data-mm]");if(mm){MB.m=mm.dataset.mm;vComida();return;}
     const mg=e.target.closest("[data-mg]");if(mg){MB.g=+mg.dataset.mg;vComida();return;}
-    const ms=e.target.closest("[data-ms]");if(ms){const i=ms.dataset.ms;MB.sides[i]=Math.max(0,(MB.sides[i]||0)+(+ms.dataset.d));if(!MB.sides[i])delete MB.sides[i];vComida();return;}
+    const ms=e.target.closest("[data-ms]");if(ms){const i=ms.dataset.ms;let dd=+ms.dataset.d;const cur=MB.sides[i]||0;if(dd===-1&&cur%1)dd=-0.5;MB.sides[i]=Math.max(0,cur+dd);if(!MB.sides[i])delete MB.sides[i];vComida();return;}
     if(e.target.id==="mb-save"){const pr=PROT100[MB.p];const items=[];
       if(pr[1]&&+MB.g){const q=+MB.g;items.push([pr[3]==="g"?`${pr[0]} ${q} g`:`${String(q).replace(".",",")} × ${pr[0]}`,Math.round(pr[3]==="g"?pr[1]*q/100:pr[1]*q),Math.round(pr[3]==="g"?pr[2]*q/100:pr[2]*q),MB.m]);}
       for(const i in MB.sides){const n=MB.sides[i];items.push([`${String(n).replace(".",",")} × ${SIDES[i][0]}`,Math.round(SIDES[i][1]*n),Math.round(SIDES[i][2]*n),MB.m]);}
@@ -1057,7 +1057,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v27";
+<script>var APPV="entrenador-v28";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(m&&m[0]!==APPV){if(sessionStorage.getItem("updTo")===m[0])return;sessionStorage.setItem("updTo",m[0]);
