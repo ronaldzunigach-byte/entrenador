@@ -102,6 +102,8 @@ header.top.running{padding-block:6px 6px}
 .rstart .ghost{width:auto;padding:8px 12px;font-size:14px}
 [hidden]{display:none!important}
 .photob{display:inline-block;padding:3px 8px;font-size:12px;border-radius:8px;border:1px solid var(--line);cursor:pointer;width:auto}
+.wkd.now b{outline:3px solid var(--accent);outline-offset:2px}
+.wkd.now span{color:var(--accent);font-weight:800}
 .wgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .wf{display:flex;flex-direction:column;align-items:stretch;gap:2px;border:1px solid var(--line);border-radius:12px;padding:6px 6px 8px;background:var(--card)}
 .wf input{border:0;background:transparent;font-family:var(--display);font-size:22px;font-weight:700;padding:2px 0;width:100%;min-width:0;text-align:left;color:var(--ink)}
@@ -621,7 +623,11 @@ function runsCard(d,today){const l=(S.runs||{})[d]||[];const act=curRun();if(!to
     <div class="small muted">${DIAS[wd(new Date(r.start))]} ${hhmm(r.start)}${live?"":" – "+hhmm(r.end)}${ex.length?` · ${ex.length} ejercicio${ex.length>1?"s":""}`:""}${gap>=60000?` · cambios de máquina: ${fmtDur(gap)}`:""}${w&&w.kcal!=null?` · ${w.kcal} kcal reloj`:""}${w&&w.fc!=null?` · pulso ${w.fc}`:""}</div>`;
     if(!live&&r.steps.some(z=>z.s))h+=`<details class="how"><summary>Ver detalle</summary><div class="small stack" style="gap:2px">${r.steps.map((z,j)=>{if(!z.s)return "";const tr=z.k==="tw"||z.k==="tc";const pv=r.steps[j-1];const cg=!tr&&pv&&pv.e?z.s-pv.e:0;
       return `<div class="row between"><span>${tr?"":exNum(r,j)+". "}${esc(stepName(d,z))}${z.skip?" (saltado)":""}</span><span class="num muted">${hhmm(z.s)} · ${fmtDur((z.e||r.end)-z.s)}${cg>=60000?` · cambio ${fmtDur(cg)}`:""}</span></div>`;}).join("")}</div></details>`;
-    if(!live)h+=`<button class="ghost small" style="padding:2px 8px;font-size:12px;width:auto;align-self:flex-start" data-rdel="${i}">Borrar</button>`;
+    if(!live){const tv=t=>{const x=new Date(t);return pad(x.getHours())+":"+pad(x.getMinutes());};const wv=r.watch||{};
+      h+=`<div class="row" style="gap:6px"><button class="ghost small" style="padding:2px 10px;font-size:12px;width:auto" data-redit="${i}">✏️ Editar / anotar reloj</button><button class="ghost small" style="padding:2px 8px;font-size:12px;width:auto" data-rdel="${i}">Borrar</button></div>
+      <div id="re-${i}" class="stack" style="gap:6px" hidden><div class="row" style="gap:6px"><label class="f" style="flex:1;min-width:0">Qué fue<select id="rk-${i}">${Object.keys(RKIND).map(k=>`<option value="${k}" ${k===r.kind?"selected":""}>${RICON[k]} ${RKIND[k]}</option>`).join("")}</select></label><label class="f" style="width:84px">Inicio<input type="time" id="rs-${i}" value="${tv(r.start)}"></label><label class="f" style="width:84px">Fin<input type="time" id="rt-${i}" value="${tv(r.end)}"></label></div>
+      <div class="small muted">Datos del Apple Watch de esta sesión (de Fitness). Si pones los minutos, ajusto el fin solo.</div><div class="wgrid">${WF.map(([k,l])=>`<label class="wf"><input id="rw-${k}-${i}" inputmode="decimal" value="${wv[k]!=null?String(wv[k]).replace(".",","):""}" placeholder="–"><span>${l}</span></label>`).join("")}</div>
+      <button class="primary" data-resave="${i}">Guardar cambios</button></div>`;}
     h+=`</div>`;});
   if(today&&!act){
     if(hasMaq&&!maqDone)h+=`<button class="primary" data-rstart="maq">▶ Iniciar entrenamiento</button><div class="small muted">Parte el reloj y te guío paso a paso: calentamiento, una máquina a la vez y al final los datos del Apple Watch.</div>`;
@@ -688,7 +694,7 @@ function cycleCard(dIso){
   <div class="bar"><i style="width:${Math.min(100,cs.m/5*100)}%"></i></div>
   <div class="small muted">Funcionales hechos: ${cs.f}</div><div class="wk" style="grid-template-columns:repeat(8,1fr)">`;
   cs.days.forEach(d=>{const lab=d.m&&d.f?"✓✓":d.m?"M":d.f?"F":ABBR[d.c.t];const cls=d.m?"on p":d.f?"on f":"";
-    h+=`<div class="wkd ${d.k===iso(new Date())?"now":""}"><span>${DCORTO[wd(d.x)].slice(0,2)} ${d.x.getDate()}</span><b class="${cls||d.c.t}">${lab}</b></div>`;});
+    const isT=d.k===iso(new Date());h+=`<div class="wkd ${isT?"now":""}"><span>${isT?"HOY":DCORTO[wd(d.x)].slice(0,2)+" "+d.x.getDate()}</span><b class="${cls||d.c.t}">${lab}</b></div>`;});
   return h+`</div><div class="small muted">D turno de día · N turno de noche · V viaje · L libre · M máquinas hechas · F funcional hecho</div></div>`;
 }
 function setupCard(){return `<div class="card stack"><h2>Configura tu ciclo 4x4</h2><p class="small muted" style="margin:0">Pon la fecha de tu primer turno de día (08:00–20:00) del ciclo actual o del próximo. Con eso la app sabe qué te toca cada día.</p><label class="f">Primer turno de día<input type="date" id="c-start"></label><button class="primary" id="c-save">Guardar</button></div>`;}
@@ -841,6 +847,17 @@ function bindHoy(day,idx,sets){
     if(e.target.id==="ract-go"){const n=($("#ract").value||"").trim();if(!n){toast("Escribe el nombre de la actividad");return;}S.customActs=S.customActs||[];if(!S.customActs.includes(n))S.customActs.push(n);save();startRun("otro",n);return;}
     if(e.target.closest("[data-rnew]")){const b=$("#ractbox");if(b){b.hidden=false;$("#ract").focus();}return;}
     const rx2=e.target.closest("[data-rforget]");if(rx2){S.customActs=(S.customActs||[]).filter(x=>x!==rx2.dataset.rforget);save();vHoy();return;}
+    const re=e.target.closest("[data-redit]");if(re){const f=$("#re-"+re.dataset.redit);if(f)f.hidden=!f.hidden;return;}
+    const rv=e.target.closest("[data-resave]");if(rv){const i=+rv.dataset.resave;const r=runsOf(viewDate)[i];if(!r)return;
+      const at=(v,def)=>{if(!v)return def;const [hh,mm]=v.split(":").map(Number);const x=new Date(viewDate+"T00:00:00");x.setHours(hh,mm,0,0);return x.getTime();};
+      const o={};for(const [k] of WF){const v=($(`#rw-${k}-${i}`).value||"").trim().replace(/\.(?=\d{3}\b)/g,"").replace(",",".");if(v!==""&&!isNaN(+v))o[k]=k==="dist"?Math.round(+v*100)/100:Math.round(+v);}
+      const oldMin=r.watch&&r.watch.min;r.kind=$("#rk-"+i).value;if(r.kind!=="otro")delete r.name;
+      r.start=at($("#rs-"+i).value,r.start);r.end=at($("#rt-"+i).value,r.end);
+      if(o.min&&o.min!==oldMin&&Math.round((r.end-r.start)/60000)!==o.min)r.end=r.start+o.min*60000;
+      if(r.end<r.start)r.end=r.start;r.label=partOfDay(r.start);
+      if(Object.keys(o).length){r.watch=o;delete r.watchRaw;}
+      S.health=S.health||{};const tot={};runsOf(viewDate).forEach(x=>{const w=x.watch||{};for(const k of ["kcal","min","pasos","dist"])if(w[k]!=null)tot[k]=Math.round(((tot[k]||0)+w[k])*100)/100;if(w.fc!=null)tot.fc=w.fc;});
+      S.health[viewDate]=Object.assign({},S.health[viewDate]||{},tot);S.sample=false;save();toast("Sesión corregida");vHoy();return;}
     const rd=e.target.closest("[data-rdel]");if(rd){const l=runsOf(viewDate);const i=+rd.dataset.rdel;if(rd.dataset.sure){l.splice(i,1);if(S.run&&S.run.d===viewDate)S.run=null;save();toast("Entrenamiento borrado");vHoy();}else{rd.dataset.sure="1";rd.textContent="Toca otra vez para borrar";}return;}
     if(e.target.closest("[data-watch]")){pasteWatch();return;}
     if(e.target.closest("[data-wman]")){const o={};let any=false;for(const [k] of WF){const v=($("#wf-"+k).value||"").trim().replace(/\.(?=\d{3}\b)/g,"").replace(",",".");if(v!==""&&!isNaN(+v)){o[k]=k==="dist"?Math.round(+v*100)/100:Math.round(+v);any=true;}}
@@ -1033,7 +1050,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v25";
+<script>var APPV="entrenador-v26";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(m&&m[0]!==APPV){if(sessionStorage.getItem("updTo")===m[0])return;sessionStorage.setItem("updTo",m[0]);
