@@ -622,6 +622,8 @@ function runsCard(d,today){const l=(S.runs||{})[d]||[];const act=curRun();if(!to
   if(today&&!act){
     if(hasMaq&&!maqDone)h+=`<button class="primary" data-rstart="maq">▶ Iniciar entrenamiento</button><div class="small muted">Parte el reloj y te guío paso a paso: calentamiento, una máquina a la vez y al final los datos del Apple Watch.</div>`;
     h+=`<div class="small muted">${l.length||hasMaq?"Agregar otro entrenamiento:":"¿Vas a entrenar? Elige y parte el reloj:"}</div><div class="rstart">${(hasMaq&&maqDone?["maq"]:[]).concat(["funcional","futbol","natacion","bici","caminata"]).map(k=>`<button class="ghost" data-rstart="${k}">${RICON[k]} ${RKIND[k]}</button>`).join("")}${(S.customActs||[]).map(n=>`<button class="ghost" data-rstart="otro" data-rname="${esc(n)}">⭐ ${esc(n)}</button>`).join("")}<button class="ghost" data-rnew>➕ Otra</button></div>
+    <button class="ghost" data-rpast>📋 Ya lo hice sin la app: pegar del reloj</button>
+    <div id="rpastbox" class="stack" style="gap:6px" hidden><div class="small muted">1) Corre tu atajo del reloj. 2) Elige qué fue. 3) Toca Pegar.</div><div class="row" style="gap:6px"><select id="rpast-k" style="flex:1;min-width:0">${["caminata","funcional","futbol","natacion","bici","maq","otro"].map(k=>`<option value="${k}">${RICON[k]} ${RKIND[k]}</option>`).join("")}</select><button class="primary" id="rpast-go" style="width:auto">Pegar</button></div><textarea id="rpast-t" rows="2" placeholder="Si no funciona: mantén apretado aquí, toca Pegar y luego el botón Pegar" style="width:100%;font-size:16px" hidden></textarea></div>
     <div id="ractbox" class="stack" style="gap:6px" hidden><div class="row" style="gap:6px"><input id="ract" placeholder="Ej: pádel, tenis, cerro…" style="flex:1;min-width:0;font-size:16px"><button class="primary" id="ract-go" style="width:auto">Iniciar</button></div>${(S.customActs||[]).length?`<div class="small muted">Quitar de la lista: ${S.customActs.map(n=>`<button class="ghost small" style="width:auto;padding:2px 8px;font-size:12px" data-rforget="${esc(n)}">${esc(n)} ✕</button>`).join(" ")}</div>`:""}</div>`;}
   return h+`</div>`;}
 
@@ -654,6 +656,7 @@ function parseHealth(t){if(!t)return null;
     const st="(?:^|[^a-z])"+lb;
     let m=x.match(new RegExp(st+"\\s*[:=]\\s*"+NUM))||x.match(new RegExp(NUM+"[ \\t]*"+lb+"(?![a-z])(?![ \\t]*[:=])"))||x.match(new RegExp(st+"[a-z ]{0,20}:\\s*"+NUM))||x.match(new RegExp(st+"\\s+"+NUM));
     if(m)o[k]=k==="dist"?Math.round(+m[1].replace(",",".")*100)/100:Math.round(num(m[1]));}
+  if(o.min==null||o.entreno===0){const tm=x.match(/(?:^|[^\d:])(\d{1,2}):(\d{2})(?::(\d{2}))?(?![\d:])/);if(tm){const mins=Math.round(tm[3]!=null?(+tm[1])*60+(+tm[2])+(+tm[3])/60:(+tm[1])+(+tm[2])/60);if(o.min==null)o.min=mins;if(o.entreno===0)o.entreno=mins;}}
   if(o.kcal==null&&o.min==null&&o.pasos==null){const ns=(x.match(new RegExp(NUM,"g"))||[]).map(num);
     if(ns.length>=3&&ns.length<=4)[o.kcal,o.min,o.pasos,o.fc]=ns.map(v=>Math.round(v));}
   if(o.kcal==null&&o.min==null&&o.pasos==null)return null;const r={};for(const k of ["kcal","min","pasos","fc","dist","pisos","fcmax","fcrep","entreno","depie"])if(o[k]!=null||k==="kcal"||k==="min"||k==="pasos"||k==="fc")r[k]=o[k]??null;return r;}
@@ -667,7 +670,8 @@ function watchCard(dIso){const w=(S.health||{})[dIso];
   if(w){const ex=[["dist",v=>String(v).replace(".",","),"km"],["pisos",v=>v,"pisos"],["entreno",v=>v,"min entreno"],["fcmax",v=>v,"pulso máx."],["fcrep",v=>v,"pulso reposo"],["depie",v=>v,"h de pie"]].filter(([k])=>w[k]!=null);
     if(ex.length)h+=`<div class="kpis" style="grid-template-columns:repeat(${Math.min(ex.length,3)},1fr)">${ex.map(([k,f,l])=>`<div class="kpi"><b>${f(w[k])}</b><span>${l}</span></div>`).join("")}</div>`;}
   h+=`<div class="row" style="flex-wrap:wrap"><button class="${w?"ghost":"primary"}" data-watch>${w?"Actualizar":"Pegar datos del reloj"}</button></div><label class="small muted" style="display:block">Si el botón no funciona: mantén apretado el cuadro, toca <b>Pegar</b> y luego <b>Guardar</b>.<textarea id="w-text" rows="2" placeholder="Mantén apretado aquí y toca Pegar" style="width:100%;margin-top:4px;font-size:16px"></textarea></label><button class="ghost" data-wsave>Guardar datos pegados</button></div>`;return h;}
-async function pasteWatch(){try{const t=await navigator.clipboard.readText();const o=parseHealth(t);if(o){S.lastWatchText=t;applyHealth(o,viewDate);toast("Datos del reloj guardados");vHoy();return;}const i=$("#w-text");if(i&&t)i.value=t;toast(t?"No reconocí esos datos. Mándame una captura del cuadro de abajo.":"El portapapeles está vacío o bloqueado. Pega a mano en el cuadro de abajo.");}catch(e){const i=$("#w-text");if(i){i.focus();}toast("Pega a mano en el cuadro de abajo.");}}
+async function pasteWatch(){try{const t=await navigator.clipboard.readText();const o=parseHealth(t);if(o){S.lastWatchText=t;applyHealth(o,viewDate);toast("Datos del reloj guardados");vHoy();return;}const i=$("#w-text");if(i&&t)i.value=t;if(t&&/kcal\s*=\s*(\s|$)/i.test(t)){toast("El atajo copió los datos vacíos. Espera 1 minuto a que el reloj sincronice con el iPhone y vuelve a correr el atajo.");return;}
+  if(!t){try{const it=await navigator.clipboard.read();if(it.some(x=>x.types.some(y=>y.startsWith("image/")))){toast("Copiaste una imagen. La app necesita texto: corre tu atajo del reloj.");return;}}catch(e){}}toast(t?"No reconocí esos datos. Mándame una captura del cuadro de abajo.":"El portapapeles está vacío o bloqueado. Pega a mano en el cuadro de abajo.");}catch(e){const i=$("#w-text");if(i){i.focus();}toast("Pega a mano en el cuadro de abajo.");}}
 
 /* ---------- Hoy ---------- */
 let viewDate=iso(new Date());
@@ -823,6 +827,11 @@ function bindHoy(day,idx,sets){
     const fz=e.target.closest("[data-fz]");if(fz){const z=fz.dataset.fz;let l=focusZones().slice();l=l.includes(z)?l.filter(x=>x!==z):[...l,z];S.profile.focus=l;save();vHoy();return;}
     const rp=e.target.closest("[data-rmphoto]");if(rp){delete S.photos[gymKey(rp.dataset.rmphoto)];save();toast("Volvimos a la foto de antes");vHoy();return;}
     const rs=e.target.closest("[data-rstart]");if(rs){startRun(rs.dataset.rstart,rs.dataset.rname);return;}
+    if(e.target.id==="rpast-go"){(async()=>{let t="";try{t=await navigator.clipboard.readText();}catch(err){}const box=$("#rpast-t");if(box&&box.value.trim())t=box.value;const o=parseHealth(t);
+      if(!o){toast(t&&/kcal\s*=\s*(\s|$)/i.test(t)?"El atajo copió datos vacíos. Espera 1 minuto y vuelve a correrlo.":"No encontré datos del reloj. Corre el atajo o pega el texto en el cuadro.");if(box){box.hidden=false;if(t)box.value=t;}return;}
+      const kind=$("#rpast-k").value;const mins=o.entreno||o.min||30;const end=Date.now();const r={kind,start:end-mins*60000,end,label:partOfDay(end-mins*60000),steps:[],watch:Object.assign({},o),watchRaw:Object.assign({},o),past:true};
+      runsOf(viewDate).push(r);S.lastWatchText=t;applyHealth(o,viewDate);S.sample=false;save();toast(`${RKIND[kind]} guardada: ${mins} min${o.kcal!=null?", "+o.kcal+" kcal":""}`);vHoy();})();return;}
+    if(e.target.closest("[data-rpast]")){const b=$("#rpastbox");if(b)b.hidden=!b.hidden;return;}
     if(e.target.id==="ract-go"){const n=($("#ract").value||"").trim();if(!n){toast("Escribe el nombre de la actividad");return;}S.customActs=S.customActs||[];if(!S.customActs.includes(n))S.customActs.push(n);save();startRun("otro",n);return;}
     if(e.target.closest("[data-rnew]")){const b=$("#ractbox");if(b){b.hidden=false;$("#ract").focus();}return;}
     const rx2=e.target.closest("[data-rforget]");if(rx2){S.customActs=(S.customActs||[]).filter(x=>x!==rx2.dataset.rforget);save();vHoy();return;}
@@ -1014,7 +1023,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v23";
+<script>var APPV="entrenador-v24";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(m&&m[0]!==APPV){if(sessionStorage.getItem("updTo")===m[0])return;sessionStorage.setItem("updTo",m[0]);
