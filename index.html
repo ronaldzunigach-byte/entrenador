@@ -471,7 +471,7 @@ const CYCLE=[
   {t:"dia",n:"Turno de día",h:"08:00–20:00",acts:[]},
   {t:"noche",n:"Turno de noche + máquinas",h:"Turno 20:00–06:30",acts:[{id:"maq",slot:0,h:"1,5 h después de dormir: caminata en pendiente + máquinas"}]},
   {t:"noche",n:"Turno de noche + máquinas",h:"Turno 20:00–06:30",acts:[{id:"maq",slot:1,h:"1,5 h después de dormir: caminata en pendiente + máquinas"}]},
-  {t:"viaje",n:"Viaje a casa",h:"09:00 → 16:00",acts:[{id:"f1",n:"Funcional suave (opcional)",h:"En la tarde, si llegas con energía"}]},
+  {t:"viaje",n:"Viaje a casa",h:"09:00 → 16:00",acts:[{id:"f1",n:"Funcional suave en DPA",h:"20:00–21:00 en DPA, a ritmo suave"}]},
   {t:"libre",n:"Libre: máquinas + funcional",h:"11:30–14:00",acts:[{id:"maq",slot:2,h:"11:30–13:00 · caminata en pendiente + máquinas + caminata final"},{id:"f1",n:"Funcional",h:"13:00–14:00"},{id:"f2",n:"Funcional con tu señora",h:"En la tarde"}]},
   {t:"libre",n:"Libre: máquinas + funcional",h:"11:30–14:00",acts:[{id:"maq",slot:3,h:"11:30–13:00 · caminata en pendiente + máquinas + caminata final"},{id:"f1",n:"Funcional",h:"13:00–14:00"}]},
   {t:"libre",n:"Libre: máquinas + funcional",h:"11:30–14:00",acts:[{id:"maq",slot:4,h:"11:30–13:00 · caminata en pendiente + máquinas + caminata final"},{id:"f1",n:"Funcional",h:"13:00–14:00"},{id:"f2",n:"Funcional con tu señora",h:"En la tarde"}]}];
@@ -691,6 +691,32 @@ function treadForm(ses,id){const v=treadVals(ses,id);const d=TDEF[id];const k=tr
   const f=(fld,val,ph,lab)=>`<label class="f" style="flex:1;min-width:0">${lab}<input inputmode="decimal" data-tr="${id}" data-tf="${fld}" value="${esc(val)}" placeholder="${ph}"></label>`;
   const dc=treadDist(v.em,v.ev);
   return `<div class="row" style="gap:6px;align-items:flex-end;margin:-2px 0 2px">${f("min",v.min,d.min,"Min")}${f("inc",v.inc,d.inc,"Incl. %")}${f("vel",v.vel,String(d.vel).replace(".",","),"km/h")}${f("dist",v.dist,String(dc).replace(".",","),"Km")}</div><div class="small muted" style="margin:0 0 8px">≈ <b id="tk-${id}" class="num" style="color:var(--ink)">${k}</b> kcal · <span id="td-${id}">${String(v.dist!==""?v.dist:dc).replace(".",",")}</span> km${v.dist===""?" (calculado; si la trotadora marca otra cosa, anótala)":""}</div>`;}
+/* Plan de cada actividad: hora, lugar y qué harás */
+const FUNC={
+  suave:["<b>10 min calentamiento:</b> caminar o bici suave + movilidad de cadera, hombros y tobillos.",
+    "<b>Circuito, 2 vueltas</b> (40 s de trabajo, 20 s de pausa): sentadilla a cajón (solo hasta donde no duela la rodilla) · remo con banda o TRX · flexiones con manos en un banco · puente de glúteo · plancha · paseo del granjero.",
+    "<b>Ritmo suave:</b> tienes que poder conversar. Nada de saltos ni carreras.",
+    "<b>10 min de estiramiento:</b> piernas, espalda y pecho.",
+    "Si en DPA hay clase guiada, síguela a tu ritmo y cambia los saltos por pasos."],
+  normal:["<b>10 min calentamiento:</b> bici o remo suave + movilidad de cadera, hombros y tobillos.",
+    "<b>Circuito, 3 a 4 vueltas</b> (40 s de trabajo, 20 s de pausa, 1 min entre vueltas): swing con kettlebell · subida a cajón bajo · remo con TRX o banda · flexiones · lanzamiento de balón medicinal al suelo · plancha · paseo del granjero.",
+    "<b>Final, 5 min:</b> cuerdas de batalla o bici a ritmo fuerte, 20 s fuerte / 40 s suave.",
+    "<b>10 min de estiramiento.</b>",
+    "Rodilla: cambia saltos por pasos y no bajes más de 90° en sentadillas."]};
+function actDefault(c,a){const gym=gymName();
+  if(a.id==="maq")return c.t==="libre"?{ini:"11:30",fin:"13:00",lugar:gym}:{ini:"",fin:"",lugar:gym};
+  if(c.t==="viaje")return{ini:"20:00",fin:"21:00",lugar:"DPA"};
+  if(a.id==="f1")return{ini:"13:00",fin:"14:00",lugar:gym};
+  return{ini:"20:00",fin:"21:00",lugar:"DPA"};}
+function actPlan(d,c,a){const o=((S.plan||{})[d]||{})[a.id]||{};return Object.assign(actDefault(c,a),o);}
+function actMeta(d,c,a){const p=actPlan(d,c,a);const when=p.ini?(p.fin?`${p.ini} a ${p.fin}`:`desde ${p.ini}`):a.h;
+  return `<div class="small muted">🕗 ${esc(when)} · 📍 ${esc(p.lugar||"–")} <button class="ghost" style="width:auto;padding:0 6px;font-size:12px;display:inline" data-pedit="${a.id}" aria-label="Cambiar hora o lugar">✏️</button></div>
+  <div id="pe-${a.id}" class="row" style="gap:6px;align-items:flex-end;margin-top:4px" hidden><label class="f" style="flex:1;min-width:0">Inicio<input type="time" id="pi-${a.id}" value="${esc(p.ini)}"></label><label class="f" style="flex:1;min-width:0">Fin<input type="time" id="pf-${a.id}" value="${esc(p.fin)}"></label><label class="f" style="flex:1.4;min-width:0">Lugar<input id="pl-${a.id}" value="${esc(p.lugar)}" style="font-size:16px"></label><button class="primary" style="width:auto" data-psave="${a.id}">OK</button></div>`;}
+function actDetail(d,c,a){
+  if(a.id==="maq"){const day=withFocus(workouts()[a.slot],d);
+    return `<details class="how"><summary>Qué harás (${planMin(day)} min aprox.)</summary><ol class="small" style="margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px"><li>Trotadora 15 min: caminata en pendiente alta a 3,5 km/h.</li>${day.ex.map(x=>`<li>${esc(exName(x.k))}: ${x.sets} × ${esc(x.reps)}</li>`).join("")}<li>Trotadora 10 min suave para terminar.</li></ol><div class="small muted">Los pesos de hoy están abajo, en cada ejercicio.</div></details>`;}
+  const soft=c.t==="viaje";const pair=a.id==="f2";
+  return `<details class="how"${soft?" open":""}><summary>Qué harás${soft?" (suave)":""}</summary><ol class="small" style="margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px">${(soft?FUNC.suave:FUNC.normal).map(x=>`<li>${x}</li>`).join("")}${pair?"<li>En pareja: uno hace el ejercicio y el otro descansa, y cambian.</li>":""}</ol>${iso(new Date())===d?`<button class="ghost" style="margin-top:6px" data-rstart="funcional">▶ Iniciar este funcional (parte el reloj)</button>`:""}</details>`;}
 function vHoy(){
   const W=workouts();const d=new Date(viewDate+"T12:00:00");const w=wd(d);const today=iso(new Date())===viewDate;
   const eye=(today?"Hoy · ":"")+DIAS[w]+" "+d.getDate();
@@ -712,10 +738,11 @@ function vHoy(){
   }else{
     const trot=(id,n,hh)=>{const dn=ses&&ses.f&&ses.f[id];return `<div class="row between"><div><h3>${n}</h3><div class="small muted">${hh}</div></div><button class="${dn?"chk on":"ghost"}" style="${dn?"width:auto;padding:0 12px":""}" data-f="${id}">${dn?"Hecho ✓":"Marcar hecho"}</button></div>`;};
     if(maq)h+=trot("tw","🏃 Trotadora · calentamiento","10 min caminando en pendiente alta a 3,5 km/h + 5 min caminando más rápido")+treadForm(ses,"tw");
-    if(maq){const dn=mdone(ses);h+=`<div class="row between"><div><h3>Máquinas · ${esc(W[maq.slot].name)}</h3><div class="small muted">${esc(maq.h)}</div></div><span class="pill ${dn?"":"rest"}">${dn?"Hecho ✓":"Abajo"}</span></div>`;}
+    if(maq){const dn=mdone(ses);h+=`<div class="row between"><div><h3>Máquinas · ${esc(W[maq.slot].name)}</h3>${actMeta(viewDate,c,maq)}</div><span class="pill ${dn?"":"rest"}">${dn?"Hecho ✓":"Abajo"}</span></div>`;}
+    if(maq)h+=actDetail(viewDate,c,maq);
     if(maq)h+=trot("tc","🏃 Trotadora · al terminar","10 min caminata suave en pendiente a 3–3,5 km/h")+treadForm(ses,"tc");
     funcs.forEach(a=>{const dn=ses&&((ses.f&&ses.f[a.id])||(a.id==="f1"&&ses.type==="funcional"));
-      h+=`<div class="row between"><div><h3>${esc(a.n)}</h3><div class="small muted">${esc(a.h)}</div></div><button class="${dn?"chk on":"ghost"}" style="${dn?"width:auto;padding:0 12px":""}" data-f="${a.id}">${dn?"Hecho ✓":"Marcar hecho"}</button></div>`;});
+      h+=`<div class="row between"><div><h3>${esc(a.n)}</h3>${actMeta(viewDate,c,a)}</div><button class="${dn?"chk on":"ghost"}" style="${dn?"width:auto;padding:0 12px":""}" data-f="${a.id}">${dn?"Hecho ✓":"Marcar hecho"}</button></div>`;h+=actDetail(viewDate,c,a);});
   }
   let tip="";
   if(c.t==="noche")tip="Si dormiste menos de 6 horas, haz solo 2 series por ejercicio y no subas peso hoy.";
@@ -791,6 +818,8 @@ function bindHoy(day,idx,sets){
     const gy=e.target.closest("[data-gym]");if(gy){S.gym=+gy.dataset.gym;const r=curRun();if(r)r.gym=S.gym;save();toast("Fotos de "+gymName());vHoy();return;}
     if(e.target.closest("[data-gymren]")){$("#gymren").hidden=false;return;}
     if(e.target.id==="gymsave"){S.gyms=[$("#gym1").value.trim()||"MindFit",$("#gym2").value.trim()||"SportLife"];save();vHoy();return;}
+    const pe=e.target.closest("[data-pedit]");if(pe){const el=$("#pe-"+pe.dataset.pedit);if(el)el.hidden=!el.hidden;return;}
+    const ps=e.target.closest("[data-psave]");if(ps){const id=ps.dataset.psave;S.plan=S.plan||{};const o=(S.plan[viewDate]=S.plan[viewDate]||{});o[id]={ini:$("#pi-"+id).value,fin:$("#pf-"+id).value,lugar:$("#pl-"+id).value.trim()};S.sample=false;save();toast("Plan guardado");vHoy();return;}
     const fz=e.target.closest("[data-fz]");if(fz){const z=fz.dataset.fz;let l=focusZones().slice();l=l.includes(z)?l.filter(x=>x!==z):[...l,z];S.profile.focus=l;save();vHoy();return;}
     const rp=e.target.closest("[data-rmphoto]");if(rp){delete S.photos[gymKey(rp.dataset.rmphoto)];save();toast("Volvimos a la foto de antes");vHoy();return;}
     const rs=e.target.closest("[data-rstart]");if(rs){startRun(rs.dataset.rstart,rs.dataset.rname);return;}
@@ -985,7 +1014,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v22";
+<script>var APPV="entrenador-v23";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(m&&m[0]!==APPV){if(sessionStorage.getItem("updTo")===m[0])return;sessionStorage.setItem("updTo",m[0]);
