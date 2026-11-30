@@ -102,6 +102,10 @@ header.top.running{padding-block:6px 6px}
 .rstart .ghost{width:auto;padding:8px 12px;font-size:14px}
 [hidden]{display:none!important}
 .photob{display:inline-block;padding:3px 8px;font-size:12px;border-radius:8px;border:1px solid var(--line);cursor:pointer;width:auto}
+.wgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.wf{display:flex;flex-direction:column;align-items:stretch;gap:2px;border:1px solid var(--line);border-radius:12px;padding:6px 6px 8px;background:var(--card)}
+.wf input{border:0;background:transparent;font-family:var(--display);font-size:22px;font-weight:700;padding:2px 0;width:100%;min-width:0;text-align:left;color:var(--ink)}
+.wf span{font-size:11px;color:var(--mute);line-height:1.2}
 .rrow{border-top:1px solid var(--line);padding-top:8px}
 .cred{font-size:12px;line-height:1.4;word-break:break-word}
 .exhead.zoom{grid-template-columns:1fr}
@@ -586,8 +590,8 @@ function renderRunbar(){const el=$("#runbar");if(!el)return;const r=curRun();doc
       h+=`<div class="small"><b>${esc(nm)}</b> · serie ${Math.min(n+1,tot)} de ${tot}<br><span class="muted">En esta máquina: <span class="num" data-since="${st.s}">${fmtClock(Date.now()-st.s)}</span></span></div>
       <div class="act"><button class="primary" data-r="set">✓ Serie ${Math.min(n+1,tot)} lista</button><button class="ghost" data-r="skip">Saltar</button></div>`;}
     h=h.replace(/<button class="ghost" data-r="skip">Saltar<\/button><\/div>$/,`<button class="ghost" data-r="skip">Saltar</button><button class="ghost" data-r="end" aria-label="Terminar sesión">🏁</button></div>`);}
-  else{h+=`<div class="small">${!r.steps.length?"Cuando termines: ":i<0?"<b>¡Terminaste todo!</b> Para cerrar: ":"Para cerrar: "} <b>1)</b> detén el entreno en el Apple Watch, <b>2)</b> corre tu atajo del reloj, <b>3)</b> toca <b>Pegar reloj</b>. Si hoy ya pegaste en otra sesión, la app resta lo anterior y guarda solo lo de esta.</div>
-    <div class="act"><select data-r="label">${["Mañana","Tarde","Noche"].map(x=>`<option ${x===r.label?"selected":""}>${x}</option>`).join("")}</select><button class="${r.watch?"chk on":"ghost"}" style="width:auto;padding:8px 10px;flex:1" data-r="paste">${r.watch?"Reloj pegado ✓":"Pegar reloj"}</button></div>
+  else{h+=`<div class="small">${!r.steps.length?"Cuando termines: ":i<0?"<b>¡Terminaste todo!</b> Para cerrar: ":"Para cerrar: "} <b>1)</b> detén el entreno en el Apple Watch, <b>2)</b> mira los datos en el reloj o en Fitness, <b>3)</b> toca <b>Anotar reloj</b> y escribe kcal, minutos, pulso y km de esta sesión.</div>
+    <div class="act"><select data-r="label">${["Mañana","Tarde","Noche"].map(x=>`<option ${x===r.label?"selected":""}>${x}</option>`).join("")}</select><button class="${r.watch?"chk on":"ghost"}" style="width:auto;padding:8px 10px;flex:1" data-r="paste">${r.watch?"Reloj anotado ✓":"Anotar reloj"}</button></div>
     <div class="act"><button class="primary" data-r="finish">🏁 Terminar sesión</button>${r.ending?`<button class="ghost" data-r="back">Volver</button>`:""}</div>`;}
   el.innerHTML=h;}
 $("#runbar").addEventListener("change",e=>{if(e.target.dataset.r==="label"){const r=curRun();if(r){r.label=e.target.value;save();renderRunbar();}}});
@@ -601,7 +605,7 @@ $("#runbar").addEventListener("click",e=>{const b=e.target.closest("[data-r]");i
     if(btn)btn.click();else toast("No encuentro ese ejercicio hoy. Toca Saltar.");return;}
   if(a==="end"){r.ending=true;save();renderRunbar();return;}
   if(a==="back"){r.ending=false;save();renderRunbar();return;}
-  if(a==="paste"){goRunDay();pasteWatch();return;}
+  if(a==="paste"){goRunDay();const i0=$("#wf-kcal");if(i0){i0.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>i0.focus(),300);}return;}
   if(a==="finish"){r.end=now;delete r.ending;for(const z of r.steps)if(z.s&&!z.e)z.e=now;
     if(r.kind==="funcional"){const cc=cyc(d);const fs=cc?cc.c.acts.filter(x=>x.id!=="maq").map(x=>x.id):[];const s0=S.sessions[d];const nx=fs.find(id=>!(s0&&s0.f&&s0.f[id]));if(nx)runSesF(d,nx);}
     S.run=null;S.sample=false;save();clearInterval(tInt);$("#timer").hidden=true;S.tab="hoy";viewDate=d;save();render();window.scrollTo(0,0);toast(`Sesión de la ${r.label.toLowerCase()} terminada: ${fmtDur(r.end-r.start)}`);return;}
@@ -666,10 +670,12 @@ function applyHealth(o,dIso){const rr=curRun();if(rr&&S.run.d===dIso){rr.watchRa
     rr.watch=w;}S.health=S.health||{};S.health[dIso]=Object.assign({},S.health[dIso]||{},o);S.sample=false;save();}
 function watchCard(dIso){const w=(S.health||{})[dIso];
   let h=`<div class="card stack" style="gap:8px"><div class="row between"><h3>Apple Watch</h3>${w?`<span class="pill">Sincronizado ✓</span>`:""}</div>`;
-  if(w)h+=`<div class="kpis" style="grid-template-columns:repeat(4,1fr)"><div class="kpi"><b>${w.kcal??"–"}</b><span>kcal activas</span></div><div class="kpi"><b>${w.min??"–"}</b><span>min ejercicio</span></div><div class="kpi"><b>${w.fc??"–"}</b><span>pulso prom.</span></div><div class="kpi"><b>${w.pasos!=null?(w.pasos/1000).toFixed(1)+"k":"–"}</b><span>pasos</span></div></div>`;
-  if(w){const ex=[["dist",v=>String(v).replace(".",","),"km"],["pisos",v=>v,"pisos"],["entreno",v=>v,"min entreno"],["fcmax",v=>v,"pulso máx."],["fcrep",v=>v,"pulso reposo"],["depie",v=>v,"h de pie"]].filter(([k])=>w[k]!=null);
+  const rr=curRun();const ww=rr&&S.run.d===dIso?rr.watch||{}:(w||{});
+  h+=`<div class="small muted">${rr&&S.run.d===dIso?"Anota los datos de esta sesión (los ves en el reloj o en la app Fitness):":"Toca un recuadro y escribe el número:"}</div><div class="wgrid">${WF.map(([k,l])=>`<label class="wf"><input id="wf-${k}" inputmode="decimal" value="${ww[k]!=null?String(ww[k]).replace(".",","):""}" placeholder="–"><span>${l}</span></label>`).join("")}</div><button class="primary" data-wman>Guardar datos del reloj</button>`;
+  if(w){const ex=[["pisos",v=>v,"pisos"],["entreno",v=>v,"min entreno"],["fcmax",v=>v,"pulso máx."],["fcrep",v=>v,"pulso reposo"],["depie",v=>v,"h de pie"]].filter(([k])=>w[k]!=null);
     if(ex.length)h+=`<div class="kpis" style="grid-template-columns:repeat(${Math.min(ex.length,3)},1fr)">${ex.map(([k,f,l])=>`<div class="kpi"><b>${f(w[k])}</b><span>${l}</span></div>`).join("")}</div>`;}
-  h+=`<div class="row" style="flex-wrap:wrap"><button class="${w?"ghost":"primary"}" data-watch>${w?"Actualizar":"Pegar datos del reloj"}</button></div><label class="small muted" style="display:block">Si el botón no funciona: mantén apretado el cuadro, toca <b>Pegar</b> y luego <b>Guardar</b>.<textarea id="w-text" rows="2" placeholder="Mantén apretado aquí y toca Pegar" style="width:100%;margin-top:4px;font-size:16px"></textarea></label><button class="ghost" data-wsave>Guardar datos pegados</button></div>`;return h;}
+  h+=`<details class="how"><summary>O pegar desde el atajo</summary><div class="stack" style="gap:6px;margin-top:6px"><button class="ghost" data-watch>Pegar datos del reloj</button><label class="small muted" style="display:block">Si el botón no funciona: mantén apretado el cuadro, toca <b>Pegar</b> y luego <b>Guardar</b>.<textarea id="w-text" rows="2" placeholder="Mantén apretado aquí y toca Pegar" style="width:100%;margin-top:4px;font-size:16px"></textarea></label><button class="ghost" data-wsave>Guardar datos pegados</button></div></details></div>`;return h;}
+const WF=[["kcal","kcal activas"],["min","min ejercicio"],["fc","pulso prom."],["pasos","pasos"],["dist","km"]];
 async function pasteWatch(){try{const t=await navigator.clipboard.readText();const o=parseHealth(t);if(o){S.lastWatchText=t;applyHealth(o,viewDate);toast("Datos del reloj guardados");vHoy();return;}const i=$("#w-text");if(i&&t)i.value=t;if(t&&/kcal\s*=\s*(\s|$)/i.test(t)){toast("El atajo copió los datos vacíos. Espera 1 minuto a que el reloj sincronice con el iPhone y vuelve a correr el atajo.");return;}
   if(!t){try{const it=await navigator.clipboard.read();if(it.some(x=>x.types.some(y=>y.startsWith("image/")))){toast("Copiaste una imagen. La app necesita texto: corre tu atajo del reloj.");return;}}catch(e){}}toast(t?"No reconocí esos datos. Mándame una captura del cuadro de abajo.":"El portapapeles está vacío o bloqueado. Pega a mano en el cuadro de abajo.");}catch(e){const i=$("#w-text");if(i){i.focus();}toast("Pega a mano en el cuadro de abajo.");}}
 
@@ -837,6 +843,10 @@ function bindHoy(day,idx,sets){
     const rx2=e.target.closest("[data-rforget]");if(rx2){S.customActs=(S.customActs||[]).filter(x=>x!==rx2.dataset.rforget);save();vHoy();return;}
     const rd=e.target.closest("[data-rdel]");if(rd){const l=runsOf(viewDate);const i=+rd.dataset.rdel;if(rd.dataset.sure){l.splice(i,1);if(S.run&&S.run.d===viewDate)S.run=null;save();toast("Entrenamiento borrado");vHoy();}else{rd.dataset.sure="1";rd.textContent="Toca otra vez para borrar";}return;}
     if(e.target.closest("[data-watch]")){pasteWatch();return;}
+    if(e.target.closest("[data-wman]")){const o={};let any=false;for(const [k] of WF){const v=($("#wf-"+k).value||"").trim().replace(/\.(?=\d{3}\b)/g,"").replace(",",".");if(v!==""&&!isNaN(+v)){o[k]=k==="dist"?Math.round(+v*100)/100:Math.round(+v);any=true;}}
+      if(!any){toast("Escribe al menos un número");return;}const rr=curRun();if(rr&&S.run.d===viewDate){rr.watch=Object.assign({},o);delete rr.watchRaw;}
+      S.health=S.health||{};const d0=S.health[viewDate]||{};if(rr&&S.run.d===viewDate){for(const k in o)if(k!=="fc")o[k]=k==="dist"?Math.round(((d0[k]||0)+o[k])*100)/100:(d0[k]||0)+o[k];}
+      S.health[viewDate]=Object.assign({},d0,o);S.sample=false;save();toast("Datos del reloj guardados");vHoy();return;}
     if(e.target.closest("[data-wsave]")){const o=parseHealth($("#w-text").value);if(o){applyHealth(o,viewDate);toast("Datos del reloj guardados");vHoy();}else toast("No reconocí esos datos. Mándame una captura del cuadro.");return;}
     if(e.target.closest("[data-backup]")){shareBackup().then(()=>vHoy());return;}
     if(e.target.id==="c-save"){const v=$("#c-start").value;if(!v){toast("Elige una fecha");return;}S.profile.cycleStart=v;S.sample=false;save();vHoy();toast("Ciclo guardado");return;}
@@ -1023,7 +1033,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v24";
+<script>var APPV="entrenador-v25";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(m&&m[0]!==APPV){if(sessionStorage.getItem("updTo")===m[0])return;sessionStorage.setItem("updTo",m[0]);
