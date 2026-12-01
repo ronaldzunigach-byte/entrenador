@@ -148,10 +148,10 @@ body{margin:0;font-size:15px}
 img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
-<body>
+<body><script>var APPV="entrenador-v31";</script>
 
 <div class="wrap">
-  <header class="top"><div class="eyebrow" id="hdrEye"></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
+  <header class="top"><div class="row between"><div class="eyebrow" id="hdrEye"></div><span class="pill" id="verb" style="font-size:11px"></span></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
   <main id="view" class="stack"></main>
 </div>
 <div id="timer" class="timer" hidden></div>
@@ -622,7 +622,7 @@ $("#runbar").addEventListener("click",e=>{const b=e.target.closest("[data-r]");i
 setInterval(()=>{document.querySelectorAll("[data-since]").forEach(x=>x.textContent=fmtClock(Date.now()-+x.dataset.since));},1000);
 function runsCard(d,today){const l=(S.runs||{})[d]||[];const act=curRun();if(!today&&!l.length)return "";
   const cc=cyc(d);const hasMaq=cc&&cc.c.acts.some(a=>a.id==="maq");const maqDone=l.some(r=>r.kind==="maq");
-  let h=`<div class="card stack"><div class="row between"><h2>⏱️ Entrenamientos de hoy</h2><span class="small muted">versión ${typeof APPV!=="undefined"?String(APPV).replace("entrenador-v",""):"–"}</span></div>`;
+  let h=`<div class="card stack"><div class="row between"><h2>⏱️ Entrenamientos de hoy</h2></div>`;
   l.forEach((r,i)=>{const live=!r.end;const ex=r.steps.filter(z=>z.k!=="tw"&&z.k!=="tc"&&z.s&&!z.skip);
     let gap=0;r.steps.forEach((z,j)=>{if(j&&z.s&&r.steps[j-1].e&&z.k!=="tc"&&z.k!=="tw")gap+=Math.max(0,z.s-r.steps[j-1].e);});
     const w=r.watch;
@@ -658,7 +658,8 @@ const TABS=[["hoy","Hoy"],["semana","Ciclo"],["comida","Nutrición"],["progreso"
 function renderTabs(){$("#tabs").innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}" aria-label="${n}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join("");}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0);});
 
-function header(eye,title){$("#hdrEye").textContent=eye;$("#hdrTitle").textContent=title;renderRunbar();}
+function appVer(){return typeof APPV!=="undefined"?String(APPV).replace("entrenador-v",""):"–";}
+function header(eye,title){$("#hdrEye").textContent=eye;$("#hdrTitle").textContent=title;const vb=$("#verb");if(vb)vb.textContent="Versión "+appVer();renderRunbar();}
 function render(){renderTabs();({hoy:vHoy,semana:vSemana,comida:vComida,progreso:vProgreso,ajustes:vAjustes})[S.tab]();}
 
 /* ---------- Apple Watch (vía Atajos de iPhone) ---------- */
@@ -1072,11 +1073,19 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v30";
+<script>var APPV="entrenador-v31";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
-function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(m&&m[0]!==APPV){if(sessionStorage.getItem("updTo")===m[0])return;sessionStorage.setItem("updTo",m[0]);
- const go=()=>{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(g=>{if(g)g.update();});caches&&caches.keys?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))).then(()=>location.reload()):location.reload();};go();}}).catch(()=>{});}
+function updNow(v){const done=()=>location.replace(location.pathname+"?v="+encodeURIComponent(v||Date.now()));
+ const p1=navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):Promise.resolve();
+ const p2=window.caches&&caches.keys?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):Promise.resolve();
+ Promise.all([p1,p2]).catch(()=>{}).then(done);}
+function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(!m||m[0]===APPV)return;
+ const nv=m[0].replace("entrenador-v","");
+ if(sessionStorage.getItem("updTo")!==m[0]){sessionStorage.setItem("updTo",m[0]);updNow(nv);return;}
+ if(document.getElementById("updbar"))return;const d=document.createElement("button");d.id="updbar";d.textContent="Hay una versión nueva ("+nv+"). Toca aquí para actualizar";
+ d.style.cssText="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;background:#e79a45;color:#fff;font-weight:700;border:0;border-radius:12px;padding:12px;font-size:15px";
+ d.onclick=()=>{sessionStorage.removeItem("updTo");updNow(nv);};document.body.appendChild(d);}).catch(()=>{});}
 window.addEventListener("load",()=>setTimeout(chkUpd,1500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)chkUpd();});</script>
 </body>
 </html>
