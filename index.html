@@ -639,8 +639,10 @@ function runsCard(d,today){const l=(S.runs||{})[d]||[];const act=curRun();if(!to
   if(today&&!act){
     if(hasMaq&&!maqDone)h+=`<button class="primary" data-rstart="maq">▶ Iniciar entrenamiento</button><div class="small muted">Parte el reloj y te guío paso a paso: calentamiento, una máquina a la vez y al final los datos del Apple Watch.</div>`;
     h+=`<div class="small muted">${l.length||hasMaq?"Agregar otro entrenamiento:":"¿Vas a entrenar? Elige y parte el reloj:"}</div><div class="rstart">${(hasMaq&&maqDone?["maq"]:[]).concat(["funcional","futbol","natacion","bici","caminata"]).map(k=>`<button class="ghost" data-rstart="${k}">${RICON[k]} ${RKIND[k]}</button>`).join("")}${(S.customActs||[]).map(n=>`<button class="ghost" data-rstart="otro" data-rname="${esc(n)}">⭐ ${esc(n)}</button>`).join("")}<button class="ghost" data-rnew>➕ Otra</button></div>
-    <button class="ghost" data-rpast>📋 Ya lo hice sin la app: pegar del reloj</button>
-    <div id="rpastbox" class="stack" style="gap:6px" hidden><div class="small muted">1) Corre tu atajo del reloj. 2) Elige qué fue. 3) Toca Pegar.</div><div class="row" style="gap:6px"><select id="rpast-k" style="flex:1;min-width:0">${["caminata","funcional","futbol","natacion","bici","maq","otro"].map(k=>`<option value="${k}">${RICON[k]} ${RKIND[k]}</option>`).join("")}</select><button class="primary" id="rpast-go" style="width:auto">Pegar</button></div><textarea id="rpast-t" rows="2" placeholder="Si no funciona: mantén apretado aquí, toca Pegar y luego el botón Pegar" style="width:100%;font-size:16px" hidden></textarea></div>
+    <button class="ghost" data-rpast>➕ Agregar entrenamiento que ya hice</button>
+    <div id="rpastbox" class="stack" style="gap:6px" hidden><div class="small muted">Elige qué fue, la hora y escribe los datos que te muestra el Apple Watch o Fitness.</div><div class="row" style="gap:6px"><label class="f" style="flex:1;min-width:0">Qué fue<select id="rpast-k">${["caminata","funcional","futbol","natacion","bici","maq","otro"].map(k=>`<option value="${k}">${RICON[k]} ${RKIND[k]}</option>`).join("")}</select></label><label class="f" style="width:84px">Inicio<input type="time" id="rpast-s"></label><label class="f" style="width:84px">Fin<input type="time" id="rpast-e"></label></div>
+    <div class="wgrid">${WF.map(([k,l])=>`<label class="wf"><input id="rp-${k}" inputmode="decimal" placeholder="–"><span>${l}</span></label>`).join("")}</div>
+    <button class="primary" id="rpast-save">Guardar este entrenamiento</button><button class="ghost" id="rpast-go">O pegar desde el atajo</button><textarea id="rpast-t" rows="2" placeholder="Si no funciona: mantén apretado aquí, toca Pegar y luego el botón Pegar" style="width:100%;font-size:16px" hidden></textarea></div>
     <div id="ractbox" class="stack" style="gap:6px" hidden><div class="row" style="gap:6px"><input id="ract" placeholder="Ej: pádel, tenis, cerro…" style="flex:1;min-width:0;font-size:16px"><button class="primary" id="ract-go" style="width:auto">Iniciar</button></div>${(S.customActs||[]).length?`<div class="small muted">Quitar de la lista: ${S.customActs.map(n=>`<button class="ghost small" style="width:auto;padding:2px 8px;font-size:12px" data-rforget="${esc(n)}">${esc(n)} ✕</button>`).join(" ")}</div>`:""}</div>`;}
   return h+`</div>`;}
 
@@ -850,6 +852,17 @@ function bindHoy(day,idx,sets){
       if(!o){toast(t&&/kcal\s*=\s*(\s|$)/i.test(t)?"El atajo copió datos vacíos. Espera 1 minuto y vuelve a correrlo.":"No encontré datos del reloj. Corre el atajo o pega el texto en el cuadro.");if(box){box.hidden=false;if(t)box.value=t;}return;}
       const kind=$("#rpast-k").value;const mins=o.entreno||o.min||30;const end=Date.now();const r={kind,start:end-mins*60000,end,label:partOfDay(end-mins*60000),steps:[],watch:Object.assign({},o),watchRaw:Object.assign({},o),past:true};
       runsOf(viewDate).push(r);S.lastWatchText=t;applyHealth(o,viewDate);S.sample=false;save();toast(`${RKIND[kind]} guardada: ${mins} min${o.kcal!=null?", "+o.kcal+" kcal":""}`);vHoy();})();return;}
+    if(e.target.id==="rpast-save"){const o={};for(const [k] of WF){const v=($("#rp-"+k).value||"").trim().replace(/\.(?=\d{3}\b)/g,"").replace(",",".");if(v!==""&&!isNaN(+v))o[k]=k==="dist"?Math.round(+v*100)/100:Math.round(+v);}
+      const at=v=>{if(!v)return null;const [hh,mm]=v.split(":").map(Number);const x=new Date(viewDate+"T00:00:00");x.setHours(hh,mm,0,0);return x.getTime();};
+      let st=at($("#rpast-s").value),en=at($("#rpast-e").value);const mins=o.min||null;
+      if(st==null&&en==null){if(!mins){toast("Pon la hora de inicio o los minutos");return;}en=Date.now();st=en-mins*60000;}
+      else if(st==null)st=en-(mins||30)*60000;else if(en==null)en=st+(mins||30)*60000;if(en<st)en=st;
+      const kind=$("#rpast-k").value;const r={kind,start:st,end:en,label:partOfDay(st),steps:[],past:true};if(Object.keys(o).length)r.watch=o;
+      const l=runsOf(viewDate);l.push(r);l.sort((a,b)=>a.start-b.start);if(S.run&&S.run.d===viewDate){const cr=l.findIndex(x=>!x.end);S.run.i=cr<0?S.run.i:cr;}
+      S.health=S.health||{};const tot={};l.forEach(x=>{const w=x.watch||{};for(const k of ["kcal","min","pasos","dist"])if(w[k]!=null)tot[k]=Math.round(((tot[k]||0)+w[k])*100)/100;if(w.fc!=null)tot.fc=w.fc;});
+      S.health[viewDate]=Object.assign({},S.health[viewDate]||{},tot);
+      if(kind==="funcional"){const cc=cyc(viewDate);const fs=cc?cc.c.acts.filter(x=>x.id!=="maq").map(x=>x.id):[];const s0=S.sessions[viewDate];const nx=fs.find(id=>!(s0&&s0.f&&s0.f[id]));if(nx)runSesF(viewDate,nx);}
+      S.sample=false;save();toast(`${RKIND[kind]} guardado`);vHoy();return;}
     if(e.target.closest("[data-rpast]")){const b=$("#rpastbox");if(b)b.hidden=!b.hidden;return;}
     if(e.target.id==="ract-go"){const n=($("#ract").value||"").trim();if(!n){toast("Escribe el nombre de la actividad");return;}S.customActs=S.customActs||[];if(!S.customActs.includes(n))S.customActs.push(n);save();startRun("otro",n);return;}
     if(e.target.closest("[data-rnew]")){const b=$("#ractbox");if(b){b.hidden=false;$("#ract").focus();}return;}
@@ -1057,7 +1070,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v28";
+<script>var APPV="entrenador-v29";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(m&&m[0]!==APPV){if(sessionStorage.getItem("updTo")===m[0])return;sessionStorage.setItem("updTo",m[0]);
