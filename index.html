@@ -622,7 +622,7 @@ $("#runbar").addEventListener("click",e=>{const b=e.target.closest("[data-r]");i
 setInterval(()=>{document.querySelectorAll("[data-since]").forEach(x=>x.textContent=fmtClock(Date.now()-+x.dataset.since));},1000);
 function runsCard(d,today){const l=(S.runs||{})[d]||[];const act=curRun();if(!today&&!l.length)return "";
   const cc=cyc(d);const hasMaq=cc&&cc.c.acts.some(a=>a.id==="maq");const maqDone=l.some(r=>r.kind==="maq");
-  let h=`<div class="card stack"><h2>⏱️ Entrenamientos de hoy</h2>`;
+  let h=`<div class="card stack"><div class="row between"><h2>⏱️ Entrenamientos de hoy</h2><span class="small muted">versión ${typeof APPV!=="undefined"?String(APPV).replace("entrenador-v",""):"–"}</span></div>`;
   l.forEach((r,i)=>{const live=!r.end;const ex=r.steps.filter(z=>z.k!=="tw"&&z.k!=="tc"&&z.s&&!z.skip);
     let gap=0;r.steps.forEach((z,j)=>{if(j&&z.s&&r.steps[j-1].e&&z.k!=="tc"&&z.k!=="tw")gap+=Math.max(0,z.s-r.steps[j-1].e);});
     const w=r.watch;
@@ -631,10 +631,10 @@ function runsCard(d,today){const l=(S.runs||{})[d]||[];const act=curRun();if(!to
     if(!live&&r.steps.some(z=>z.s))h+=`<details class="how"><summary>Ver detalle</summary><div class="small stack" style="gap:2px">${r.steps.map((z,j)=>{if(!z.s)return "";const tr=z.k==="tw"||z.k==="tc";const pv=r.steps[j-1];const cg=!tr&&pv&&pv.e?z.s-pv.e:0;
       return `<div class="row between"><span>${tr?"":exNum(r,j)+". "}${esc(stepName(d,z))}${z.skip?" (saltado)":""}</span><span class="num muted">${hhmm(z.s)} · ${fmtDur((z.e||r.end)-z.s)}${cg>=60000?` · cambio ${fmtDur(cg)}`:""}</span></div>`;}).join("")}</div></details>`;
     if(!live){const tv=t=>{const x=new Date(t);return pad(x.getHours())+":"+pad(x.getMinutes());};const wv=r.watch||{};
-      h+=`<div class="row" style="gap:6px"><button class="ghost small" style="padding:2px 10px;font-size:12px;width:auto" data-redit="${i}">✏️ Editar / anotar reloj</button><button class="ghost small" style="padding:2px 8px;font-size:12px;width:auto" data-rdel="${i}">Borrar</button></div>
-      <div id="re-${i}" class="stack" style="gap:6px" hidden><div class="row" style="gap:6px"><label class="f" style="flex:1;min-width:0">Qué fue<select id="rk-${i}">${Object.keys(RKIND).map(k=>`<option value="${k}" ${k===r.kind?"selected":""}>${RICON[k]} ${RKIND[k]}</option>`).join("")}</select></label><label class="f" style="width:84px">Inicio<input type="time" id="rs-${i}" value="${tv(r.start)}"></label><label class="f" style="width:84px">Fin<input type="time" id="rt-${i}" value="${tv(r.end)}"></label></div>
+      h+=`<div class="row" style="gap:6px"><button class="ghost small" style="padding:2px 10px;font-size:12px;width:auto" data-redit="${i}">${r.watch?"✏️ Editar":"📝 Anotar datos del reloj"}</button><button class="ghost small" style="padding:2px 8px;font-size:12px;width:auto" data-rdel="${i}">Borrar</button></div>
+      <div id="re-${i}" class="stack" style="gap:6px;border:2px solid var(--accent);border-radius:12px;padding:8px" ${r.watch?"hidden":""}><div class="row" style="gap:6px"><label class="f" style="flex:1;min-width:0">Qué fue<select id="rk-${i}">${Object.keys(RKIND).map(k=>`<option value="${k}" ${k===r.kind?"selected":""}>${RICON[k]} ${RKIND[k]}</option>`).join("")}</select></label><label class="f" style="width:84px">Inicio<input type="time" id="rs-${i}" value="${tv(r.start)}"></label><label class="f" style="width:84px">Fin<input type="time" id="rt-${i}" value="${tv(r.end)}"></label></div>
       <div class="small muted">Datos del Apple Watch de esta sesión (de Fitness). Si pones los minutos, ajusto el fin solo.</div><div class="wgrid">${WF.map(([k,l])=>`<label class="wf"><input id="rw-${k}-${i}" inputmode="decimal" value="${wv[k]!=null?String(wv[k]).replace(".",","):""}" placeholder="–"><span>${l}</span></label>`).join("")}</div>
-      <button class="primary" data-resave="${i}">Guardar cambios</button></div>`;}
+      <button class="primary" data-resave="${i}">Guardar datos de esta sesión</button></div>`;}
     h+=`</div>`;});
   if(today&&!act){
     if(hasMaq&&!maqDone)h+=`<button class="primary" data-rstart="maq">▶ Iniciar entrenamiento</button><div class="small muted">Parte el reloj y te guío paso a paso: calentamiento, una máquina a la vez y al final los datos del Apple Watch.</div>`;
@@ -686,6 +686,8 @@ function applyHealth(o,dIso){const rr=curRun();if(rr&&S.run.d===dIso){rr.watchRa
 function watchCard(dIso){const w=(S.health||{})[dIso];
   let h=`<div class="card stack" style="gap:8px"><div class="row between"><h3>Apple Watch</h3>${w?`<span class="pill">Sincronizado ✓</span>`:""}</div>`;
   const rr=curRun();const ww=rr&&S.run.d===dIso?rr.watch||{}:(w||{});
+  const nruns=((S.runs||{})[dIso]||[]).filter(x=>x.end).length;
+  if(nruns&&!(rr&&S.run.d===dIso))h+=`<div class="note small">Los datos de <b>cada entrenamiento</b> se anotan abajo, en <b>⏱️ Entrenamientos de hoy</b> (📝 en cada uno). Aquí abajo ves el total del día.</div>`;
   h+=`<div class="small muted">${rr&&S.run.d===dIso?"Anota los datos de esta sesión (los ves en el reloj o en la app Fitness):":"Toca un recuadro y escribe el número:"}</div><div class="wgrid">${WF.map(([k,l])=>`<label class="wf"><input id="wf-${k}" inputmode="decimal" value="${ww[k]!=null?String(ww[k]).replace(".",","):""}" placeholder="–"><span>${l}</span></label>`).join("")}</div><button class="primary" data-wman>Guardar datos del reloj</button>`;
   if(w){const ex=[["pisos",v=>v,"pisos"],["entreno",v=>v,"min entreno"],["fcmax",v=>v,"pulso máx."],["fcrep",v=>v,"pulso reposo"],["depie",v=>v,"h de pie"]].filter(([k])=>w[k]!=null);
     if(ex.length)h+=`<div class="kpis" style="grid-template-columns:repeat(${Math.min(ex.length,3)},1fr)">${ex.map(([k,f,l])=>`<div class="kpi"><b>${f(w[k])}</b><span>${l}</span></div>`).join("")}</div>`;}
@@ -1070,7 +1072,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v29";
+<script>var APPV="entrenador-v30";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function chkUpd(){if(!navigator.onLine)return;fetch("sw.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{const m=t.match(/entrenador-v\d+/);if(m&&m[0]!==APPV){if(sessionStorage.getItem("updTo")===m[0])return;sessionStorage.setItem("updTo",m[0]);
