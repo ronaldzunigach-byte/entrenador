@@ -148,7 +148,7 @@ body{margin:0;font-size:15px}
 img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
-<body><script>var APPV="entrenador-v33";</script>
+<body><script>var APPV="entrenador-v34";</script>
 
 <div class="wrap">
   <header class="top"><div class="row between"><div class="eyebrow" id="hdrEye"></div><span class="pill" id="verb" style="font-size:11px"></span></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
@@ -778,6 +778,7 @@ function vHoy(){
   let h=`<div class="row between"><button class="ghost" data-nav="-1">‹ Anterior</button><span class="small muted">${esc(GOALS[S.profile.goal].n)}</span><button class="ghost" data-nav="1">Siguiente ›</button></div>`;
   if(!cc){header(eye,"Tu ciclo de turnos");$("#view").innerHTML=h+setupCard();bindHoy(null,null,null);return;}
   h+=cycleCard(viewDate);
+  {const zr=!!(S.rest&&S.rest[viewDate]);if(cc.c.acts.length||zr)h+=`<button class="${zr?"chk on":"ghost"}" style="width:100%;font-weight:700;min-height:48px" data-rest="1">${zr?"😴 Descanso adicional ✓ (toca para quitar)":"😴 No entrené este día: marcar descanso adicional"}</button>`;}
   h+=runsCard(viewDate,today);
   {const lb=S.lastBackup;const days=lb?Math.round((new Date()-new Date(lb+"T12:00:00"))/864e5):999;
    if(today&&days>=8&&Object.keys(S.sessions).length)h+=`<div class="note row between" style="gap:10px"><span>${lb?`Tu último respaldo fue hace ${days} días.`:"Aún no respaldas tus datos."} Guárdalos en Drive una vez por ciclo.</span><button class="primary" data-backup style="white-space:nowrap">Guardar</button></div>`;}
@@ -805,7 +806,6 @@ function vHoy(){
   const isRest=!!(S.rest&&S.rest[viewDate]);
   if(isRest)tip="😴 Marcaste este día como descanso adicional (no planificado). No pasa nada: retoma con el plan al día siguiente, sin intentar recuperar lo que faltó.";
   if(tip)h+=`<p class="small" style="margin:0;color:var(--warn)">${tip}</p>`;
-  if(c.acts.length||isRest)h+=`<button class="${isRest?"chk on":"ghost"}" style="width:100%" data-rest="1">${isRest?"Descanso adicional ✓ (toca para quitar)":"😴 Marcar como descanso adicional"}</button>`;
   h+=`</div>`;
   if(!maq){$("#view").innerHTML=h;bindHoy(null,null,null);return;}
   const idx=maq.slot;const day=withFocus(W[idx],viewDate);
@@ -1104,7 +1104,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v33";
+<script>var APPV="entrenador-v34";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function updNow(v){const done=()=>location.replace(location.pathname+"?v="+encodeURIComponent(v||Date.now()));
