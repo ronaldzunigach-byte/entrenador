@@ -148,7 +148,7 @@ body{margin:0;font-size:15px}
 img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
-<body><script>var APPV="entrenador-v35";</script>
+<body><script>var APPV="entrenador-v36";</script>
 
 <div class="wrap">
   <header class="top"><div class="row between"><div class="eyebrow" id="hdrEye"></div><span class="pill" id="verb" style="font-size:11px"></span></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
@@ -606,6 +606,12 @@ function curStep(r){return r.steps.findIndex(z=>!z.e);}
 function stepName(d,st){return st.k==="tw"?"Calentamiento en trotadora":st.k==="tc"?"Trotadora para terminar":exName(exKey(d,st.k));}
 function exNum(r,i){return r.steps.slice(0,i+1).filter(z=>z.k!=="tw"&&z.k!=="tc").length;}
 function runCurKey(d){const r=curRun();if(!r||S.run.d!==d)return null;const i=curStep(r);if(i<0)return null;const st=r.steps[i];return st.k==="tw"||st.k==="tc"?null:exKey(d,st.k);}
+/* Si cambió la zona del día, actualiza los pasos pendientes del entrenamiento en curso */
+function syncRunZone(d){const r=curRun();if(!r||!S.run||S.run.d!==d||r.kind!=="maq")return false;const cc=cyc(d);const maq=cc&&cc.c.acts.find(a=>a.id==="maq");if(!maq)return false;
+  const day=workouts()[maq.slot];if(r.day===day.name)return false;
+  const keep=r.steps.filter(z=>z.k==="tw"||z.e);const have=new Set(keep.map(z=>z.k));
+  const tc=r.steps.find(z=>z.k==="tc")||{k:"tc"};const ks=keep.filter(z=>z.k!=="tc");
+  r.steps=[...ks,...day.ex.filter(x=>!have.has(x.k)).map(x=>({k:x.k})),...(ks.includes(tc)?[]:[tc])];r.day=day.name;save();return true;}
 function startRun(kind,name){if(curRun()){toast("Ya tienes un entrenamiento en curso");return;}
   const d=iso(new Date());const now=Date.now();const r={kind,start:now,label:partOfDay(now),steps:[],gym:S.gym||1};if(name)r.name=name;
   if(kind==="maq"){const cc=cyc(d);const maq=cc&&cc.c.acts.find(a=>a.id==="maq");
@@ -776,7 +782,7 @@ function actDetail(d,c,a){
     return `<details class="how"><summary>Qué harás (${planMin(day)} min aprox.)</summary><ol class="small" style="margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px"><li>Trotadora 15 min: caminata en pendiente alta a 3,5 km/h.</li>${day.ex.map(x=>`<li>${esc(exName(x.k))}: ${x.sets} × ${esc(x.reps)}</li>`).join("")}<li>Trotadora 10 min suave para terminar.</li></ol><div class="small muted">Los pesos de hoy están abajo, en cada ejercicio.</div></details>`;}
   const soft=c.t==="viaje";const pair=a.id==="f2";
   return `<details class="how"${soft?" open":""}><summary>Qué harás${soft?" (suave)":""}</summary><ol class="small" style="margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px">${(soft?FUNC.suave:FUNC.normal).map(x=>`<li>${x}</li>`).join("")}${pair?"<li>En pareja: uno hace el ejercicio y el otro descansa, y cambian.</li>":""}</ol>${iso(new Date())===d?`<button class="ghost" style="margin-top:6px" data-rstart="funcional">▶ Iniciar este funcional (parte el reloj)</button>`:""}</details>`;}
-function vHoy(){
+function vHoy(){try{syncRunZone(viewDate);}catch(e){}
   const W=workouts();const d=new Date(viewDate+"T12:00:00");const w=wd(d);const today=iso(new Date())===viewDate;
   const eye=(today?"Hoy · ":"")+DIAS[w]+" "+d.getDate();
   const cc=cyc(viewDate);let ses=S.sessions[viewDate];
@@ -862,7 +868,7 @@ function bindHoy(day,idx,sets){
   $("#view").onchange=e=>{const t=e.target;
     if(t.dataset.zone){const cc=cyc(viewDate);const orig=CYCLE[cc.i].acts.find(a=>a.id==="maq").slot;const v=+t.value;S.zone=S.zone||{};
       if(v===orig)delete S.zone[viewDate];else S.zone[viewDate]=v;const s=S.sessions[viewDate];if(s){s.idx=v;s.day=workouts()[v].name;}
-      S.sample=false;save();toast("Hoy: "+PLAN[v][0]);vHoy();return;}
+      S.sample=false;save();syncRunZone(viewDate);toast("Hoy: "+PLAN[v][0]);vHoy();renderRunbar();return;}
     if(t.id==="maqmin"){S.profile.maqMin=Math.max(20,Math.min(300,+t.value||90));save();vHoy();return;}
     if(t.dataset.photo&&t.files&&t.files[0]){const k=t.dataset.photo;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=480,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
       S.photos=S.photos||{};const pk=gymKey(k);S.photos[pk]=c.toDataURL("image/jpeg",0.7);try{localStorage.setItem(KEY,JSON.stringify(S));toast("Foto guardada para "+gymName());}catch(err){delete S.photos[pk];toast("No queda espacio para más fotos");}vHoy();};im.src=fr.result;};fr.readAsDataURL(t.files[0]);}};
@@ -1113,7 +1119,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v35";
+<script>var APPV="entrenador-v36";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function updNow(v){const done=()=>location.replace(location.pathname+"?v="+encodeURIComponent(v||Date.now()));
