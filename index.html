@@ -148,7 +148,7 @@ body{margin:0;font-size:15px}
 img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
-<body><script>var APPV="entrenador-v38";</script>
+<body><script>var APPV="entrenador-v39";</script>
 
 <div class="wrap">
   <header class="top"><div class="row between"><div class="eyebrow" id="hdrEye"></div><span class="pill" id="verb" style="font-size:11px"></span></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
@@ -1037,13 +1037,7 @@ function vProgreso(){
   let wk=0,wmin=0,wn=0;{const a=weeks[7].a;for(let i=0;i<7;i++){const x=new Date(a);x.setDate(x.getDate()+i);const w=(S.health||{})[iso(x)];if(w){wk+=w.kcal||0;wmin+=w.min||0;wn++;}}}
   const fromWatch=wn>0;if(fromWatch)kcalBurn=wk;
   let h=balanceWeek()+`<div class="kpis"><div class="kpi"><b>${cur.s}</b><span>días entrenados (últimos 7 días)</span></div><div class="kpi"><b>${Math.round(cur.v/1000*10)/10}t</b><span>volumen últimos 7 días</span></div><div class="kpi"><b>~${kcalBurn}</b><span>${fromWatch?"kcal activas (reloj)":"kcal entrenando (estimado)"}</span></div></div>`;
-  const max=Math.max(1,...weeks.map(w=>w.v));const W=320,H=150,bw=28,gap=(W-30-bw*8)/7;
-  const nice=niceMax(max);
-  let svg=`<svg viewBox="0 0 ${W} ${H+22}" width="100%" role="img" aria-label="Volumen por semana">`;
-  [0,.5,1].forEach(f=>{const y=10+H-H*f;svg+=`<line x1="30" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="0" y="${y+3}">${fmtT(nice*f)}</text>`;});
-  weeks.forEach((w,i)=>{const x=30+i*(bw+gap);const hh=w.v/nice*H;svg+=`<rect x="${x}" y="${10+H-hh}" width="${bw}" height="${Math.max(hh,0)}" rx="4" fill="${i===7?"var(--accent)":"var(--soft)"}"/><text x="${x+bw/2}" y="${H+22}" text-anchor="middle"${i===7?' font-weight="700"':''}>${i===7?"Hoy":(e=>e.getDate()+"/"+(e.getMonth()+1))(new Date(w.a.getFullYear(),w.a.getMonth(),w.a.getDate()+6))}</text>`;});
-  svg+=`</svg>`;
-  h+=`<div class="card"><div class="row between"><h2>Volumen por semana</h2><span class="small muted">kg × reps · cada barra = 7 días que terminan en esa fecha</span></div>${weeks.some(w=>w.v)?svg:`<p class="muted small">Cuando marques tus primeras series en <b>Hoy</b>, aquí verás el volumen de las últimas 8 semanas.</p>`}</div>`;
+  h+=dayChart(14);
   const best={};for(const d in S.sessions)for(const k in S.sessions[d].sets)for(const x of S.sessions[d].sets[k])if(x.done&&+x.kg){const kg=toKg(x.kg,x.u);const e1=kg*(1+(+x.reps||1)/30);if(!best[k]||e1>best[k].e)best[k]={e:e1,kg:+x.kg,u:x.u||"kg",reps:+x.reps,d};}
   const keys=Object.keys(best).sort((a,b)=>best[b].e-best[a].e);
   {const rows=[];for(let i=0;i<8;i++){const x=new Date();x.setDate(x.getDate()-i);const k=iso(x);const w=(S.health||{})[k];if(w)rows.push([x,w]);}
@@ -1051,6 +1045,25 @@ function vProgreso(){
   h+=`<div class="card"><h2>Mejores marcas</h2>`+(keys.length?keys.map(k=>`<div class="food" style="grid-template-columns:1fr auto auto"><span>${esc(exName(k))}</span><span class="num">${best[k].kg} ${best[k].u} × ${best[k].reps}</span><span class="num muted small">1RM ≈ ${Math.round(best[k].e)} kg</span></div>`).join(""):`<p class="muted small">Aún sin marcas. Tu primera sesión registrada aparecerá aquí.</p>`)+`</div>`;
   $("#view").innerHTML=h;$("#view").onclick=null;$("#view").oninput=null;
 }
+/* Gráfico diario: barras = calorías gastadas (cuerpo + ejercicio arriba), línea = calorías comidas */
+function dayChart(n){const days=[];for(let i=n-1;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);const b=dayBal(iso(x));days.push({x,b,i});}
+  const max=niceMax(Math.max(1000,...days.map(d=>Math.max(d.b.spent,d.b.ate))));
+  const W=340,H=170,L=34,T=10,cw=(W-L)/n,bw=Math.max(8,cw*0.62);const Y=v=>T+H-v/max*H;
+  let g=`<svg viewBox="0 0 ${W} ${H+T+24}" width="100%" role="img" aria-label="Calorías por día">`;
+  [0,.5,1].forEach(f=>{const y=Y(max*f);g+=`<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="0" y="${y+3}" font-size="10">${fmtK(max*f)}</text>`;});
+  const pts=[];
+  days.forEach((d,j)=>{const cx=L+j*cw+cw/2,x=cx-bw/2;const yb=Y(d.b.base),ys=Y(d.b.spent);
+    g+=`<rect x="${x}" y="${yb}" width="${bw}" height="${T+H-yb}" rx="2" fill="var(--soft)"/>`;
+    if(d.b.burn)g+=`<rect x="${x}" y="${ys}" width="${bw}" height="${yb-ys}" rx="2" fill="var(--accent)"/>`;
+    if(d.b.n)pts.push([cx,Y(d.b.ate)]);
+    const lab=d.i===0?"Hoy":d.x.getDate();if(d.i===0||j%2===(n-1)%2)g+=`<text x="${cx}" y="${T+H+14}" text-anchor="middle" font-size="10"${d.i===0?' font-weight="700"':''}>${lab}</text>`;});
+  if(pts.length>1)g+=`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--warn)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  pts.forEach(p=>{g+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--warn)"/>`;});
+  g+=`</svg>`;
+  const t=days[n-1].b;
+  return `<div class="card stack" style="gap:6px"><div class="row between"><h2>Calorías por día</h2><span class="small muted">últimos ${n} días</span></div>${g}
+  <div class="small" style="display:flex;flex-wrap:wrap;gap:4px 14px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent)"></i> Quemadas entrenando (reloj)</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--soft)"></i> Gasto del cuerpo en el día</span><span><i style="display:inline-block;width:14px;height:3px;background:var(--warn);vertical-align:middle"></i> Comidas</span></div>
+  <div class="small muted">Si la línea naranja queda bajo la barra, ese día gastaste más de lo que comiste. Hoy: comiste ${fmtK(t.ate)} · gastaste ${fmtK(t.spent)} (${fmtK(t.burn)} entrenando).</div></div>`;}
 function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v)));return Math.ceil(v/p)*p;}
 function fmtT(v){return v>=1000?(Math.round(v/100)/10)+"t":Math.round(v)+"";}
 
@@ -1119,7 +1132,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v38";
+<script>var APPV="entrenador-v39";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function updNow(v){const done=()=>location.replace(location.pathname+"?v="+encodeURIComponent(v||Date.now()));
