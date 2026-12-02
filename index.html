@@ -148,7 +148,7 @@ body{margin:0;font-size:15px}
 img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
-<body><script>var APPV="entrenador-v36";</script>
+<body><script>var APPV="entrenador-v37";</script>
 
 <div class="wrap">
   <header class="top"><div class="row between"><div class="eyebrow" id="hdrEye"></div><span class="pill" id="verb" style="font-size:11px"></span></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
@@ -628,7 +628,7 @@ function renderRunbar(){const el=$("#runbar");if(!el)return;const r=curRun();doc
   const d=S.run.d;const i=curStep(r);const st=i>=0?r.steps[i]:null;const prev=i>0?r.steps[i-1]:null;
   let h=`<div class="row between" style="gap:8px;align-items:center"><div class="small" style="min-width:0">${RICON[r.kind]} <b>${esc(r.label)} · ${esc(rkName(r))}</b><br><span class="muted">${DIAS[wd(new Date(r.start))]} ${hhmm(r.start)} · inicio</span></div><b class="clk" data-since="${r.start}">${fmtClock(Date.now()-r.start)}</b></div>`;
   if(st&&!r.ending){const tread=st.k==="tw"||st.k==="tc";const nm=tread?stepName(d,st):`${exNum(r,i)}. ${stepName(d,st)}`;
-    if(!st.s){h+=`<div class="small">Siguiente: <b>${esc(nm)}</b>${prev&&prev.e?`<br><span class="muted">Cambio de máquina: <span class="num" data-since="${prev.e}">${fmtClock(Date.now()-prev.e)}</span></span>`:""}</div>
+    if(!st.s){h+=`<div class="small">Siguiente: <b>${esc(nm)}</b>${prev&&prev.e?`<br><span class="muted">Sin apuro: busca y prepara la máquina. El tiempo parte cuando toques Comenzar.</span>`:""}</div>
       <div class="act"><button class="primary" data-r="go">▶ Comenzar</button><button class="ghost" data-r="skip">Saltar</button></div>`;}
     else if(tread){h+=`<div class="small"><b>${esc(nm)}</b> · <span class="num" data-since="${st.s}">${fmtClock(Date.now()-st.s)}</span><br><span class="muted">Anota abajo minutos, inclinación y velocidad.</span></div>
       <div class="act"><button class="primary" data-r="tdone">✓ Terminé</button><button class="ghost" data-r="skip">Saltar</button></div>`;}
@@ -940,7 +940,7 @@ function bindHoy(day,idx,sets){
       s.f[id]=!s.f[id];S.sample=false;if(!isDone(s)&&!Object.keys(s.sets||{}).length)delete S.sessions[viewDate];save();if(s.f[id])toast("Funcional marcado");vHoy();return;}
     const b=e.target.closest("[data-done]");if(b&&day){const s=getSes();const r=s.sets[b.dataset.done][b.dataset.i];
       if(!r.reps){r.reps=$(`#rp-${b.dataset.done}-${b.dataset.i}`).placeholder;}
-      r.done=!r.done;S.sample=false;if(r.done)runSync(viewDate,b.dataset.done,s.sets[b.dataset.done]);save();if(r.done)startTimer(GOALS[S.profile.goal].rest,true);vHoy();}
+      r.done=!r.done;S.sample=false;if(r.done)runSync(viewDate,b.dataset.done,s.sets[b.dataset.done]);save();if(r.done){const all=s.sets[b.dataset.done].every(x=>x.done);if(!all)startTimer(GOALS[S.profile.goal].rest,true);else{clearInterval(tInt);$("#timer").hidden=true;}}vHoy();}
   };
 }
 function navDay(k){const d=new Date(viewDate+"T12:00:00");d.setDate(d.getDate()+k);viewDate=iso(d);vHoy();}
@@ -1119,7 +1119,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v36";
+<script>var APPV="entrenador-v37";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function updNow(v){const done=()=>location.replace(location.pathname+"?v="+encodeURIComponent(v||Date.now()));
