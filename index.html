@@ -148,7 +148,7 @@ body{margin:0;font-size:15px}
 img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
-<body><script>var APPV="entrenador-v37";</script>
+<body><script>var APPV="entrenador-v38";</script>
 
 <div class="wrap">
   <header class="top"><div class="row between"><div class="eyebrow" id="hdrEye"></div><span class="pill" id="verb" style="font-size:11px"></span></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
@@ -561,7 +561,7 @@ function balanceCard(d,compact){const b=dayBal(d);const left=b.t.kcal-b.ate,pl=b
 function balanceWeek(){const rows=[];for(let i=6;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);const d=iso(x);const b=dayBal(d);rows.push([x,b]);}
   return `<div class="card stack" style="gap:6px"><h2>⚖️ Últimos 7 días</h2><div class="small muted">Comido, gastado, balance y proteína de cada día.</div>
   <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr 1fr;gap:4px 6px;font-size:13px;align-items:center"><b class="small muted">Día</b><b class="small muted">Comido</b><b class="small muted">Gastado</b><b class="small muted">Balance</b><b class="small muted">Prot.</b>
-  ${rows.map(([x,b])=>`<span>${DCORTO[wd(x)].slice(0,2)} ${x.getDate()}</span><span class="num">${b.n?fmtK(b.ate):"–"}</span><span class="num">${fmtK(b.spent)}</span><span class="num" style="color:${!b.n?"var(--mute)":b.bal<=0?"var(--ok)":"var(--warn)"}">${b.n?(b.bal>0?"+":"")+fmtK(b.bal):"–"}</span><span class="num">${b.n?b.prot+" g":"–"}</span>`).join("")}</div>
+  ${rows.map(([x,b],j)=>`<span${j===6?' style="font-weight:700"':''}>${j===6?"HOY":DCORTO[wd(x)].slice(0,2)+" "+x.getDate()}</span><span class="num">${b.n?fmtK(b.ate):"–"}</span><span class="num">${fmtK(b.spent)}</span><span class="num" style="color:${!b.n?"var(--mute)":b.bal<=0?"var(--ok)":"var(--warn)"}">${b.n?(b.bal>0?"+":"")+fmtK(b.bal):"–"}</span><span class="num">${b.n?b.prot+" g":"–"}</span>`).join("")}</div>
   <div class="small muted">Verde = gastaste más de lo que comiste (bajas grasa). Naranjo = comiste más de lo que gastaste.</div></div>`;}
 function targets(dIso){
   const p=S.profile,g=GOALS[p.goal];
@@ -1029,25 +1029,25 @@ function vComida(){
 /* ---------- Progreso ---------- */
 function vProgreso(){
   header("Progreso","Tu avance");
-  const weeks=[];const mon=mondayOf(new Date());
+  const weeks=[];const t0=new Date();t0.setHours(0,0,0,0);const mon=new Date(t0);mon.setDate(mon.getDate()-6);
   for(let i=7;i>=0;i--){const a=new Date(mon);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);
     let v=0,s=0,sets=0,fn=0;for(const d in S.sessions){const dd=new Date(d+"T12:00:00");if(dd>=a&&dd<b){const r=sessionVolume(S.sessions[d]);{const ff=fdone(S.sessions[d]);fn+=ff;if(r.n){v+=r.v;sets+=r.n;}if(r.n||ff)s++;}}}
     weeks.push({a,v,s,sets,fn});}
   const cur=weeks[7];let kcalBurn=Math.round((cur.sets*2.5/60*5+cur.fn*6)*S.profile.weight);
   let wk=0,wmin=0,wn=0;{const a=weeks[7].a;for(let i=0;i<7;i++){const x=new Date(a);x.setDate(x.getDate()+i);const w=(S.health||{})[iso(x)];if(w){wk+=w.kcal||0;wmin+=w.min||0;wn++;}}}
   const fromWatch=wn>0;if(fromWatch)kcalBurn=wk;
-  let h=balanceWeek()+`<div class="kpis"><div class="kpi"><b>${cur.s}</b><span>días entrenados esta semana</span></div><div class="kpi"><b>${Math.round(cur.v/1000*10)/10}t</b><span>volumen semanal</span></div><div class="kpi"><b>~${kcalBurn}</b><span>${fromWatch?"kcal activas (reloj)":"kcal entrenando (estimado)"}</span></div></div>`;
+  let h=balanceWeek()+`<div class="kpis"><div class="kpi"><b>${cur.s}</b><span>días entrenados (últimos 7 días)</span></div><div class="kpi"><b>${Math.round(cur.v/1000*10)/10}t</b><span>volumen últimos 7 días</span></div><div class="kpi"><b>~${kcalBurn}</b><span>${fromWatch?"kcal activas (reloj)":"kcal entrenando (estimado)"}</span></div></div>`;
   const max=Math.max(1,...weeks.map(w=>w.v));const W=320,H=150,bw=28,gap=(W-30-bw*8)/7;
   const nice=niceMax(max);
   let svg=`<svg viewBox="0 0 ${W} ${H+22}" width="100%" role="img" aria-label="Volumen por semana">`;
   [0,.5,1].forEach(f=>{const y=10+H-H*f;svg+=`<line x1="30" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="0" y="${y+3}">${fmtT(nice*f)}</text>`;});
-  weeks.forEach((w,i)=>{const x=30+i*(bw+gap);const hh=w.v/nice*H;svg+=`<rect x="${x}" y="${10+H-hh}" width="${bw}" height="${Math.max(hh,0)}" rx="4" fill="${i===7?"var(--accent)":"var(--soft)"}"/><text x="${x+bw/2}" y="${H+22}" text-anchor="middle">${w.a.getDate()}/${w.a.getMonth()+1}</text>`;});
+  weeks.forEach((w,i)=>{const x=30+i*(bw+gap);const hh=w.v/nice*H;svg+=`<rect x="${x}" y="${10+H-hh}" width="${bw}" height="${Math.max(hh,0)}" rx="4" fill="${i===7?"var(--accent)":"var(--soft)"}"/><text x="${x+bw/2}" y="${H+22}" text-anchor="middle"${i===7?' font-weight="700"':''}>${i===7?"Hoy":(e=>e.getDate()+"/"+(e.getMonth()+1))(new Date(w.a.getFullYear(),w.a.getMonth(),w.a.getDate()+6))}</text>`;});
   svg+=`</svg>`;
-  h+=`<div class="card"><div class="row between"><h2>Volumen por semana</h2><span class="small muted">kg × reps</span></div>${weeks.some(w=>w.v)?svg:`<p class="muted small">Cuando marques tus primeras series en <b>Hoy</b>, aquí verás el volumen de las últimas 8 semanas.</p>`}</div>`;
+  h+=`<div class="card"><div class="row between"><h2>Volumen por semana</h2><span class="small muted">kg × reps · cada barra = 7 días que terminan en esa fecha</span></div>${weeks.some(w=>w.v)?svg:`<p class="muted small">Cuando marques tus primeras series en <b>Hoy</b>, aquí verás el volumen de las últimas 8 semanas.</p>`}</div>`;
   const best={};for(const d in S.sessions)for(const k in S.sessions[d].sets)for(const x of S.sessions[d].sets[k])if(x.done&&+x.kg){const kg=toKg(x.kg,x.u);const e1=kg*(1+(+x.reps||1)/30);if(!best[k]||e1>best[k].e)best[k]={e:e1,kg:+x.kg,u:x.u||"kg",reps:+x.reps,d};}
   const keys=Object.keys(best).sort((a,b)=>best[b].e-best[a].e);
   {const rows=[];for(let i=0;i<8;i++){const x=new Date();x.setDate(x.getDate()-i);const k=iso(x);const w=(S.health||{})[k];if(w)rows.push([x,w]);}
-   h+=`<div class="card"><div class="row between"><h2>Apple Watch</h2><span class="small muted">últimos 8 días</span></div>`+(rows.length?rows.map(([x,w])=>`<div class="food" style="grid-template-columns:1fr auto auto auto"><span>${DCORTO[wd(x)]} ${x.getDate()}/${x.getMonth()+1}</span><span class="num">${w.kcal??"–"} kcal</span><span class="num muted">${w.min??"–"} min</span><span class="num muted">${w.fc?w.fc+" lpm":""}</span>${[w.dist!=null?String(w.dist).replace(".",",")+" km":"",w.pisos!=null?w.pisos+" pisos":"",w.entreno!=null?w.entreno+" min entreno":"",w.fcmax!=null?"máx "+w.fcmax:"",w.fcrep!=null?"reposo "+w.fcrep:""].filter(Boolean).length?`<span class="small muted" style="grid-column:1/-1">${[w.dist!=null?String(w.dist).replace(".",",")+" km":"",w.pisos!=null?w.pisos+" pisos":"",w.entreno!=null?w.entreno+" min entreno":"",w.fcmax!=null?"pulso máx "+w.fcmax:"",w.fcrep!=null?"reposo "+w.fcrep:""].filter(Boolean).join(" · ")}</span>`:""}</div>`).join(""):`<p class="muted small">Corre el atajo "Entrenador" después de entrenar y toca <b>Pegar datos del reloj</b> en Hoy.</p>`)+`</div>`;}
+   h+=`<div class="card"><div class="row between"><h2>Apple Watch</h2><span class="small muted">últimos 8 días</span></div>`+(rows.length?rows.map(([x,w])=>`<div class="food" style="grid-template-columns:1fr auto auto auto"><span>${DCORTO[wd(x)]} ${x.getDate()}/${x.getMonth()+1}</span><span class="num">${w.kcal??"–"} kcal</span><span class="num muted">${w.min??"–"} min</span><span class="num muted">${w.fc?w.fc+" lpm":""}</span>${[w.dist!=null?String(w.dist).replace(".",",")+" km":"",w.pisos!=null?w.pisos+" pisos":"",w.entreno!=null?w.entreno+" min entreno":"",w.fcmax!=null?"máx "+w.fcmax:"",w.fcrep!=null?"reposo "+w.fcrep:""].filter(Boolean).length?`<span class="small muted" style="grid-column:1/-1">${[w.dist!=null?String(w.dist).replace(".",",")+" km":"",w.pisos!=null?w.pisos+" pisos":"",w.entreno!=null?w.entreno+" min entreno":"",w.fcmax!=null?"pulso máx "+w.fcmax:"",w.fcrep!=null?"reposo "+w.fcrep:""].filter(Boolean).join(" · ")}</span>`:""}</div>`).join(""):`<p class="muted small">En <b>Hoy</b>, en cada entrenamiento toca <b>📝 Anotar datos del reloj</b> y escribe los números.</p>`)+`</div>`;}
   h+=`<div class="card"><h2>Mejores marcas</h2>`+(keys.length?keys.map(k=>`<div class="food" style="grid-template-columns:1fr auto auto"><span>${esc(exName(k))}</span><span class="num">${best[k].kg} ${best[k].u} × ${best[k].reps}</span><span class="num muted small">1RM ≈ ${Math.round(best[k].e)} kg</span></div>`).join(""):`<p class="muted small">Aún sin marcas. Tu primera sesión registrada aparecerá aquí.</p>`)+`</div>`;
   $("#view").innerHTML=h;$("#view").onclick=null;$("#view").oninput=null;
 }
@@ -1119,7 +1119,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v37";
+<script>var APPV="entrenador-v38";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function updNow(v){const done=()=>location.replace(location.pathname+"?v="+encodeURIComponent(v||Date.now()));
