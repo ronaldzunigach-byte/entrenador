@@ -148,7 +148,7 @@ body{margin:0;font-size:15px}
 img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
-<body><script>var APPV="entrenador-v34";</script>
+<body><script>var APPV="entrenador-v35";</script>
 
 <div class="wrap">
   <header class="top"><div class="row between"><div class="eyebrow" id="hdrEye"></div><span class="pill" id="verb" style="font-size:11px"></span></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
@@ -518,7 +518,12 @@ function focusCard(day,d,today){const budget=+S.profile.maqMin||90;const plan=pl
   return h;}
 function cyc(dIso){const st=S.profile.cycleStart;if(!st)return null;
   const diff=Math.round((new Date(dIso+"T12:00:00")-new Date(st+"T12:00:00"))/864e5);const i=((diff%8)+8)%8;
-  const start=new Date(dIso+"T12:00:00");start.setDate(start.getDate()-i);return{i,c:CYCLE[i],start};}
+  const start=new Date(dIso+"T12:00:00");start.setDate(start.getDate()-i);return{i,c:cycDay(dIso,i),start};}
+/* Zona de máquinas cambiada por el usuario para un día */
+function cycDay(dIso,i){const c=CYCLE[i];const z=(S.zone||{})[dIso];if(z==null||!c.acts.some(a=>a.id==="maq"))return c;
+  return Object.assign({},c,{acts:c.acts.map(a=>a.id==="maq"?Object.assign({},a,{slot:+z}):a)});}
+function zoneSel(d,c){const maq=c.acts.find(a=>a.id==="maq");if(!maq)return "";const orig=CYCLE[cyc(d).i].acts.find(a=>a.id==="maq").slot;
+  return `<div class="card row between" style="gap:10px;padding:12px 14px"><label for="zonesel" style="font-weight:700;white-space:nowrap">💪 Zona de hoy</label><select id="zonesel" data-zone="1" style="flex:1;min-height:44px;font-size:16px">${PLAN.map((p,j)=>`<option value="${j}" ${j===maq.slot?"selected":""}>${esc(p[0])}${j===orig?" (la del plan)":""}</option>`).join("")}</select></div>`;}
 function fdone(s){if(!s)return 0;let n=0;if(s.type==="funcional")n++;if(s.f){for(const k in s.f)if(s.f[k]&&k!=="tw"&&k!=="tc")n++;}return n;}
 function mdone(s){return !!s&&sessionVolume(s).n>0;}
 function isDone(s){return mdone(s)||fdone(s)>0;}
@@ -778,6 +783,7 @@ function vHoy(){
   let h=`<div class="row between"><button class="ghost" data-nav="-1">‹ Anterior</button><span class="small muted">${esc(GOALS[S.profile.goal].n)}</span><button class="ghost" data-nav="1">Siguiente ›</button></div>`;
   if(!cc){header(eye,"Tu ciclo de turnos");$("#view").innerHTML=h+setupCard();bindHoy(null,null,null);return;}
   h+=cycleCard(viewDate);
+  h+=zoneSel(viewDate,cc.c);
   {const zr=!!(S.rest&&S.rest[viewDate]);if(cc.c.acts.length||zr)h+=`<button class="${zr?"chk on":"ghost"}" style="width:100%;font-weight:700;min-height:48px" data-rest="1">${zr?"😴 Descanso adicional ✓ (toca para quitar)":"😴 No entrené este día: marcar descanso adicional"}</button>`;}
   h+=runsCard(viewDate,today);
   {const lb=S.lastBackup;const days=lb?Math.round((new Date()-new Date(lb+"T12:00:00"))/864e5):999;
@@ -854,6 +860,9 @@ function bindHoy(day,idx,sets){
     if(t.id==="w-text"){const o=parseHealth(t.value);if(o){applyHealth(o,viewDate);toast("Datos del reloj guardados");vHoy();}return;}
     if(!t.dataset.fld||!day)return;const s=getSes();const r=s.sets[t.dataset.k][t.dataset.i];r[t.dataset.fld]=t.value.replace(",",".");r.u=r.u||unitOf(t.dataset.k);save();const kl=document.getElementById("kgl-"+t.dataset.k);if(kl)kl.textContent=kgLine(t.dataset.k,s.sets[t.dataset.k])||"Anota en libras; aquí te muestro los kilos.";};
   $("#view").onchange=e=>{const t=e.target;
+    if(t.dataset.zone){const cc=cyc(viewDate);const orig=CYCLE[cc.i].acts.find(a=>a.id==="maq").slot;const v=+t.value;S.zone=S.zone||{};
+      if(v===orig)delete S.zone[viewDate];else S.zone[viewDate]=v;const s=S.sessions[viewDate];if(s){s.idx=v;s.day=workouts()[v].name;}
+      S.sample=false;save();toast("Hoy: "+PLAN[v][0]);vHoy();return;}
     if(t.id==="maqmin"){S.profile.maqMin=Math.max(20,Math.min(300,+t.value||90));save();vHoy();return;}
     if(t.dataset.photo&&t.files&&t.files[0]){const k=t.dataset.photo;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=480,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
       S.photos=S.photos||{};const pk=gymKey(k);S.photos[pk]=c.toDataURL("image/jpeg",0.7);try{localStorage.setItem(KEY,JSON.stringify(S));toast("Foto guardada para "+gymName());}catch(err){delete S.photos[pk];toast("No queda espacio para más fotos");}vHoy();};im.src=fr.result;};fr.readAsDataURL(t.files[0]);}};
@@ -938,7 +947,7 @@ function vSemana(){
   if(!cc){$("#view").innerHTML=setupCard();$("#view").oninput=null;$("#view").onclick=e=>{if(e.target.id==="c-save"){const v=$("#c-start").value;if(!v){toast("Elige una fecha");return;}S.profile.cycleStart=v;S.sample=false;save();vSemana();}};return;}
   let h=cycleCard(today);
   const block=(startDate,title)=>{let b=`<div class="card"><div class="eyebrow" style="margin-bottom:6px">${title}</div>`;
-    for(let i=0;i<8;i++){const x=new Date(startDate);x.setDate(x.getDate()+i);const k=iso(x);const c=CYCLE[i];const s=S.sessions[k];
+    for(let i=0;i<8;i++){const x=new Date(startDate);x.setDate(x.getDate()+i);const k=iso(x);const c=cycDay(k,i);const s=S.sessions[k];
       const items=c.acts.length?c.acts.map(a=>a.id==="maq"?`Máquinas: ${W[a.slot].name}${mdone(s)?" ✓":""}`:`${a.n}${s&&s.f&&s.f[a.id]?" ✓":""}`):["Sin entrenamiento"];
       b+=`<div class="day ${k===today?"today":""}"><div><div class="d">${DCORTO[wd(x)]}</div><div class="small muted num">${x.getDate()}/${x.getMonth()+1}</div></div><div><div class="row between"><h3>${esc(c.n)}</h3><span class="pill ${c.acts.length?"":"rest"}">${esc(c.h)}</span></div><div class="small muted">${items.map(esc).join(" · ")}</div></div></div>`;}
     return b+`</div>`;};
@@ -1104,7 +1113,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v34";
+<script>var APPV="entrenador-v35";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function updNow(v){const done=()=>location.replace(location.pathname+"?v="+encodeURIComponent(v||Date.now()));
