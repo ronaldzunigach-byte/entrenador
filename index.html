@@ -70,7 +70,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu
 .wkd.now span{color:var(--accent)}
 .wkd b.dia,.wkd b.noche{background:var(--line);border:0;color:var(--mute)}
 .wkd b.on{border:0;color:var(--accent-ink);background:var(--accent)}
-.wkd b.on.f{background:var(--warn);color:#fff}
+.wkd b.zz{border:0;background:#8a8fa3;color:#fff}.wkd b.on.f{background:var(--warn);color:#fff}
 .exhead{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center}
 .pic{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px;aspect-ratio:3/2;max-width:100%}
 .eqi{width:100%;height:100%;display:block;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -148,7 +148,7 @@ body{margin:0;font-size:15px}
 img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
-<body><script>var APPV="entrenador-v32";</script>
+<body><script>var APPV="entrenador-v33";</script>
 
 <div class="wrap">
   <header class="top"><div class="row between"><div class="eyebrow" id="hdrEye"></div><span class="pill" id="verb" style="font-size:11px"></span></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
@@ -524,7 +524,7 @@ function mdone(s){return !!s&&sessionVolume(s).n>0;}
 function isDone(s){return mdone(s)||fdone(s)>0;}
 function cycleStats(dIso){const cc=cyc(dIso);const r={m:0,f:0,days:[]};if(!cc)return r;
   for(let i=0;i<8;i++){const x=new Date(cc.start);x.setDate(x.getDate()+i);const k=iso(x);const s=S.sessions[k];
-    const m=mdone(s),f=fdone(s);if(m)r.m++;r.f+=f;r.days.push({k,x,c:CYCLE[i],m,f,s});}return r;}
+    const m=mdone(s),f=fdone(s);const z=!!(S.rest&&S.rest[k]);if(m)r.m++;r.f+=f;if(z)r.z=(r.z||0)+1;r.days.push({k,x,c:CYCLE[i],m,f,s,z});}return r;}
 function lastFor(k,before){
   const dates=Object.keys(S.sessions).filter(d=>d<before).sort().reverse();
   for(const d of dates){const s=S.sessions[d].sets[k];if(s){const done=s.filter(x=>x.done&&x.kg!=="");if(done.length)return{d,sets:done,knee:!!(S.sessions[d].knee&&S.sessions[d].knee[k])};}}
@@ -730,10 +730,10 @@ function cycleCard(dIso){
   const cs=cycleStats(dIso);
   let h=`<div class="card stack" style="gap:8px"><div class="row between"><h3>Este ciclo de 8 días</h3><span class="pill">Máquinas ${cs.m}/5</span></div>
   <div class="bar"><i style="width:${Math.min(100,cs.m/5*100)}%"></i></div>
-  <div class="small muted">Funcionales hechos: ${cs.f}</div><div class="wk" style="grid-template-columns:repeat(8,1fr)">`;
-  cs.days.forEach(d=>{const lab=d.m&&d.f?"✓✓":d.m?"M":d.f?"F":ABBR[d.c.t];const cls=d.m?"on p":d.f?"on f":"";
+  <div class="small muted">Funcionales hechos: ${cs.f}${cs.z?` · Descansos extra: ${cs.z}`:""}</div><div class="wk" style="grid-template-columns:repeat(8,1fr)">`;
+  cs.days.forEach(d=>{const lab=d.m&&d.f?"✓✓":d.m?"M":d.f?"F":d.z?"Z":ABBR[d.c.t];const cls=d.m?"on p":d.f?"on f":d.z?"zz":"";
     const isT=d.k===iso(new Date());h+=`<div class="wkd ${isT?"now":""}"><span>${isT?"HOY":DCORTO[wd(d.x)].slice(0,2)+" "+d.x.getDate()}</span><b class="${cls||d.c.t}">${lab}</b></div>`;});
-  return h+`</div><div class="small muted">D turno de día · N turno de noche · V viaje · L libre · M máquinas hechas · F funcional hecho</div></div>`;
+  return h+`</div><div class="small muted">D turno de día · N turno de noche · V viaje · L libre · M máquinas hechas · F funcional hecho · Z descanso extra</div></div>`;
 }
 function setupCard(){return `<div class="card stack"><h2>Configura tu ciclo 4x4</h2><p class="small muted" style="margin:0">Pon la fecha de tu primer turno de día (08:00–20:00) del ciclo actual o del próximo. Con eso la app sabe qué te toca cada día.</p><label class="f">Primer turno de día<input type="date" id="c-start"></label><button class="primary" id="c-save">Guardar</button></div>`;}
 const TDEF={tw:{min:15,inc:15,vel:3.5},tc:{min:10,inc:5,vel:3.5}};
@@ -802,7 +802,10 @@ function vHoy(){
   if(c.t==="noche")tip="Si dormiste menos de 6 horas, haz solo 2 series por ejercicio y no subas peso hoy.";
   if(c.t==="viaje")tip="Vienes de turno de noche y 7 horas de viaje: si haces funcional, que sea suave. Mañana viene lo fuerte.";
   if(c.t==="libre"&&funcs.length>1)tip="Hoy son 3 bloques. Si en la tarde llegas cansado, haz el funcional con tu señora a ritmo suave.";
+  const isRest=!!(S.rest&&S.rest[viewDate]);
+  if(isRest)tip="😴 Marcaste este día como descanso adicional (no planificado). No pasa nada: retoma con el plan al día siguiente, sin intentar recuperar lo que faltó.";
   if(tip)h+=`<p class="small" style="margin:0;color:var(--warn)">${tip}</p>`;
+  if(c.acts.length||isRest)h+=`<button class="${isRest?"chk on":"ghost"}" style="width:100%" data-rest="1">${isRest?"Descanso adicional ✓ (toca para quitar)":"😴 Marcar como descanso adicional"}</button>`;
   h+=`</div>`;
   if(!maq){$("#view").innerHTML=h;bindHoy(null,null,null);return;}
   const idx=maq.slot;const day=withFocus(W[idx],viewDate);
@@ -856,6 +859,7 @@ function bindHoy(day,idx,sets){
       S.photos=S.photos||{};const pk=gymKey(k);S.photos[pk]=c.toDataURL("image/jpeg",0.7);try{localStorage.setItem(KEY,JSON.stringify(S));toast("Foto guardada para "+gymName());}catch(err){delete S.photos[pk];toast("No queda espacio para más fotos");}vHoy();};im.src=fr.result;};fr.readAsDataURL(t.files[0]);}};
   $("#view").onclick=e=>{
     const nv=e.target.closest("[data-nav]");if(nv){navDay(+nv.dataset.nav);return;}
+    if(e.target.closest("[data-rest]")){S.rest=S.rest||{};if(S.rest[viewDate])delete S.rest[viewDate];else S.rest[viewDate]=true;S.sample=false;save();toast(S.rest[viewDate]?"Día marcado como descanso adicional":"Descanso quitado");vHoy();return;}
     const pz=e.target.closest(".exhead .pic");if(pz){pz.parentElement.classList.toggle("zoom");return;}
     const swb=e.target.closest("[data-swap]");if(swb&&day){const s=getSes();s.swap=s.swap||{};const base=swb.dataset.swap,to=swb.dataset.to;if(to===base)delete s.swap[base];else s.swap[base]=to;S.sample=false;save();toast("Cambiado a "+exName(to));vHoy();return;}
     const ub=e.target.closest("[data-unit]");if(ub){const k=ub.dataset.unit;const from=unitOf(k);const to=from==="lb"?"kg":"lb";S.units=S.units||{};S.units[k]=to;
@@ -1100,7 +1104,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v32";
+<script>var APPV="entrenador-v33";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function updNow(v){const done=()=>location.replace(location.pathname+"?v="+encodeURIComponent(v||Date.now()));
