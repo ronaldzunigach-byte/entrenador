@@ -148,7 +148,7 @@ body{margin:0;font-size:15px}
 img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
-<body><script>var APPV="entrenador-v39";</script>
+<body><script>var APPV="entrenador-v40";</script>
 
 <div class="wrap">
   <header class="top"><div class="row between"><div class="eyebrow" id="hdrEye"></div><span class="pill" id="verb" style="font-size:11px"></span></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
@@ -546,7 +546,7 @@ function dayBal(d){const p=S.profile;const bmr=10*p.weight+6.25*p.height-5*p.age
   return{ate,prot,t,burn,base,spent,bal:ate-spent,n:list.length};}
 const fmtK=n=>Math.round(n).toLocaleString("es-CL");
 function balanceCard(d,compact){const b=dayBal(d);const left=b.t.kcal-b.ate,pl=b.t.prot-b.prot;
-  let h=`<div class="card stack" style="gap:8px"><div class="row between"><h2>⚖️ Balance de hoy</h2><span class="pill ${b.bal<=0?"":"rest"}">${b.bal<=0?"Déficit":"Superávit"} ${fmtK(Math.abs(b.bal))} kcal</span></div>
+  let h=`<div class="card stack" style="gap:8px"><div class="row between"><h2>⚖️ Balance ${d===iso(new Date())?"de hoy":"del día"}</h2><span class="pill ${b.bal<=0?"":"rest"}">${b.bal<=0?"Déficit":"Superávit"} ${fmtK(Math.abs(b.bal))} kcal</span></div>
   <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><b>${fmtK(b.ate)}</b><span>kcal comidas</span></div><div class="kpi"><b>${fmtK(b.spent)}</b><span>kcal gastadas</span></div><div class="kpi"><b>${b.prot}/${b.t.prot}</b><span>g proteína</span></div></div>
   <div class="small muted">Gastadas = ${fmtK(b.base)} de tu cuerpo en el día (estimado) + ${fmtK(b.burn)} quemadas entrenando${b.burn?" (Apple Watch)":" (anota tus datos del reloj en cada entrenamiento)"}.</div>`;
   const tips=[];
@@ -693,7 +693,7 @@ const ICON={
 };
 const TABS=[["hoy","Hoy"],["semana","Ciclo"],["comida","Nutrición"],["progreso","Progreso"],["ajustes","Ajustes"]];
 function renderTabs(){$("#tabs").innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}" aria-label="${n}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join("");}
-$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.tab=b.dataset.tab;save();render();window.scrollTo(0,0);});
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.tab==="comida"&&S.tab!=="comida"){const t0=iso(new Date());foodDate=viewDate&&viewDate<t0?viewDate:null;}S.tab=b.dataset.tab;save();render();window.scrollTo(0,0);});
 
 function appVer(){return typeof APPV!=="undefined"?String(APPV).replace("entrenador-v",""):"–";}
 function header(eye,title){$("#hdrEye").textContent=eye;$("#hdrTitle").textContent=title;const vb=$("#verb");if(vb)vb.textContent="Versión "+appVer();renderRunbar();}
@@ -972,11 +972,14 @@ function vSemana(){
 }
 
 /* ---------- Nutrición ---------- */
+let foodDate=null;
 function vComida(){
-  const k=iso(new Date());const t=targets(k);const list=S.food[k]||[];const df=t.t?DAYFOOD[t.t]:null;
+  const today=iso(new Date());if(foodDate&&foodDate>=today)foodDate=null;const k=foodDate||today;const isT=k===today;
+  const kd=new Date(k+"T12:00:00");const dayLab=isT?"hoy":DIAS[wd(kd)].toLowerCase()+" "+kd.getDate();const t=targets(k);const list=S.food[k]||[];const df=t.t?DAYFOOD[t.t]:null;
   const kc=list.reduce((a,x)=>a+x[1],0),pr=list.reduce((a,x)=>a+x[2],0);
-  header("Nutrición · hoy",df?df.n:"Calorías y proteína");
-  let h=`${df?`<div class="note small">Hoy es <b>${esc(df.n.toLowerCase())}</b>: tu meta es ${t.kcal} kcal y ${t.prot} g de proteína. El pan que te gusta cabe: hasta <b>${df.pan}</b> repartidas en el día.</div>`:`<div class="note small">Guarda tu ciclo de turnos en Hoy para que la meta cambie según el día.</div>`}<div class="kpis"><div class="kpi"><b>${kc}</b><span>de ${t.kcal} kcal</span></div><div class="kpi"><b>${pr} g</b><span>de ${t.prot} g proteína</span></div><div class="kpi"><b>${Math.max(0,t.kcal-kc)}</b><span>kcal restantes</span></div></div>
+  header("Nutrición · "+dayLab,df?df.n:"Calorías y proteína");
+  let h=`<div class="row between"><button class="ghost" data-fnav="-1">‹ Anterior</button><b style="text-align:center">${isT?"Hoy":"📅 "+DIAS[wd(kd)]+" "+kd.getDate()}</b><button class="ghost" data-fnav="1" ${isT?"disabled style=\"opacity:.35\"":""}>Siguiente ›</button></div>
+  ${isT?"":`<div class="note small" style="background:var(--warn);color:#fff">Estás anotando comidas del <b>${dayLab}</b> (no de hoy). Toca <b>Siguiente ›</b> para volver a hoy.</div>`}`+`${df?`<div class="note small">${isT?"Hoy es":"Ese día fue"} <b>${esc(df.n.toLowerCase())}</b>: tu meta es ${t.kcal} kcal y ${t.prot} g de proteína. El pan que te gusta cabe: hasta <b>${df.pan}</b> repartidas en el día.</div>`:`<div class="note small">Guarda tu ciclo de turnos en Hoy para que la meta cambie según el día.</div>`}<div class="kpis"><div class="kpi"><b>${kc}</b><span>de ${t.kcal} kcal</span></div><div class="kpi"><b>${pr} g</b><span>de ${t.prot} g proteína</span></div><div class="kpi"><b>${Math.max(0,t.kcal-kc)}</b><span>kcal restantes</span></div></div>
   <div class="card stack"><div class="stack" style="gap:6px"><div class="row between small"><span>Calorías</span><span class="num muted">${Math.round(kc/t.kcal*100)}%</span></div><div class="bar"><i style="width:${Math.min(100,kc/t.kcal*100)}%"></i></div>
   <div class="row between small"><span>Proteína</span><span class="num muted">${Math.round(pr/t.prot*100)}%</span></div><div class="bar"><i style="width:${Math.min(100,pr/t.prot*100)}%"></i></div></div></div>
   ${balanceCard(k)}
@@ -994,9 +997,9 @@ function vComida(){
   <input id="fn" placeholder="Nombre">
   <div class="grid2"><label class="f">Calorías<input id="fk" inputmode="numeric" placeholder="350"></label><label class="f">Proteína (g)<input id="fp" inputmode="numeric" placeholder="25"></label></div>
   <button class="ghost" id="fadd">Agregar</button></div></details></div>
-  <div class="card"><div class="row between"><h2>Comido hoy</h2><span class="small muted">${list.length} registros</span></div>`;
+  <div class="card"><div class="row between"><h2>Comido ${isT?"hoy":"ese día"}</h2><span class="small muted">${list.length} registros</span></div>`;
   h+=list.length?[...MEALS,"Otros"].map(m=>{const it=list.map((x,i)=>[x,i]).filter(([x])=>(x[3]||"Otros")===m);if(!it.length)return "";const sk=it.reduce((a,[x])=>a+x[1],0),sp=it.reduce((a,[x])=>a+x[2],0);
-    return `<div class="row between" style="margin-top:8px"><b>${m}</b><span class="small muted num">${sk} kcal · ${sp} g</span></div>`+it.map(([x,i])=>`<div class="food"><span>${esc(x[0])}</span><span class="num muted">${x[1]} kcal</span><span class="num muted">${x[2]} g</span><button data-del="${i}" aria-label="Borrar">✕</button></div>`).join("");}).join(""):`<p class="muted small">Aún no registras nada hoy. Usa "Agregar comida" arriba.</p>`;
+    return `<div class="row between" style="margin-top:8px"><b>${m}</b><span class="small muted num">${sk} kcal · ${sp} g</span></div>`+it.map(([x,i])=>`<div class="food" style="grid-template-columns:1fr auto auto auto"><span>${esc(x[0])}</span><span class="num muted">${x[1]} kcal</span><span class="num muted">${x[2]} g</span><span style="display:flex;gap:2px;align-items:center"><button data-mv="${i}" aria-label="Pasar al día anterior" title="Pasar al día anterior">⬅️</button><button data-del="${i}" aria-label="Borrar">✕</button></span></div>`).join("");}).join(""):`<p class="muted small">Aún no registras nada ${isT?"hoy":"este día"}. Usa "Agregar comida" arriba.</p>`;
   h+=`</div><div class="card stack"><h2>Guía rápida</h2><ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
   <li>Reparte la proteína en 3–4 comidas de ${Math.round(t.prot/4)}–${Math.round(t.prot/3)} g.</li>
   <li>Llena medio plato con verduras y un cuarto con carbohidratos (arroz, papa, legumbres).</li>
@@ -1021,6 +1024,8 @@ function vComida(){
     if(e.target.id==="fest"){const items=estimateFood($("#ftxt").value);if(!items.length){toast("No reconocí esa comida. Prueba con los botones o escribe ej: 2 marraquetas, 3 huevos");return;}
       items.forEach(x=>x[3]=mealDefault());(S.food[k]=S.food[k]||[]).push(...items);S.sample=false;save();const tk=items.reduce((a,x)=>a+x[1],0),tp=items.reduce((a,x)=>a+x[2],0);vComida();toast(`Anotado: ${tk} kcal y ${tp} g de proteína`);return;}
     const qb=e.target.closest("[data-q]");if(qb){const f=FDB[+qb.dataset.q];(S.food[k]=S.food[k]||[]).push([`1 × ${f[1]}`,f[2],f[3]]);S.sample=false;save();vComida();toast(`+ ${f[1]}`);return;}
+    const fn=e.target.closest("[data-fnav]");if(fn){if(fn.disabled)return;const x=new Date(k+"T12:00:00");x.setDate(x.getDate()+ +fn.dataset.fnav);const n2=iso(x);foodDate=n2>=today?null:n2;vComida();window.scrollTo(0,0);return;}
+    const mv=e.target.closest("[data-mv]");if(mv){const it=S.food[k].splice(+mv.dataset.mv,1)[0];const x=new Date(k+"T12:00:00");x.setDate(x.getDate()-1);const pk=iso(x);(S.food[pk]=S.food[pk]||[]).push(it);if(!S.food[k].length)delete S.food[k];S.sample=false;save();vComida();toast(`"${it[0]}" pasado a ${DIAS[wd(x)].toLowerCase()} ${x.getDate()}`);return;}
     const sn=e.target.closest("[data-snack]");if(sn){const f=NIGHTSNACK[+sn.dataset.snack];(S.food[k]=S.food[k]||[]).push([f[0],f[1],f[2]]);S.sample=false;save();vComida();toast("Agregado");return;}
     const cr=e.target.closest("[data-crea]");if(cr){toggleCrea(cr.dataset.crea);vComida();return;}
     const d=e.target.closest("[data-del]");if(d){S.food[k].splice(+d.dataset.del,1);save();vComida();}};
@@ -1132,7 +1137,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v39";
+<script>var APPV="entrenador-v40";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function updNow(v){const done=()=>location.replace(location.pathname+"?v="+encodeURIComponent(v||Date.now()));
