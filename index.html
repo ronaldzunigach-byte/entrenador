@@ -148,7 +148,7 @@ body{margin:0;font-size:15px}
 img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
-<body><script>var APPV="entrenador-v40";</script>
+<body><script>var APPV="entrenador-v41";</script>
 
 <div class="wrap">
   <header class="top"><div class="row between"><div class="eyebrow" id="hdrEye"></div><span class="pill" id="verb" style="font-size:11px"></span></div><h1 id="hdrTitle">Mi Entrenador</h1><div id="runbar" class="runbar" hidden></div></header>
@@ -796,6 +796,7 @@ function vHoy(){try{syncRunZone(viewDate);}catch(e){}
    if(today&&days>=8&&Object.keys(S.sessions).length)h+=`<div class="note row between" style="gap:10px"><span>${lb?`Tu último respaldo fue hace ${days} días.`:"Aún no respaldas tus datos."} Guárdalos en Drive una vez por ciclo.</span><button class="primary" data-backup style="white-space:nowrap">Guardar</button></div>`;}
   h+=watchCard(viewDate);
   h+=creaCard(viewDate);
+  h+=habitsCard(viewDate);
   const c=cc.c;header(eye,c.n);
   const maq=c.acts.find(a=>a.id==="maq");const funcs=c.acts.filter(a=>a.id!=="maq");
   // Agenda del día
@@ -881,6 +882,7 @@ function bindHoy(day,idx,sets){
       const s=S.sessions[viewDate];if(s&&s.sets&&s.sets[k])s.sets[k].forEach(r=>{if(r.kg!=="")r.kg=String(rnd(conv(r.kg,r.u||from,to),to));r.u=to;});
       save();toast(to==="lb"?"Ahora en libras":"Ahora en kilos");vHoy();return;}
     const kb=e.target.closest("[data-knee]");if(kb&&day){const s=getSes();s.knee=s.knee||{};const k=kb.dataset.knee;s.knee[k]=!s.knee[k];if(!s.knee[k])delete s.knee[k];save();if(s.knee&&s.knee[k])toast("Anotado. La próxima vez te sugiero menos peso");vHoy();return;}
+    const hb=e.target.closest("[data-hab]");if(hb){toggleHab(viewDate,hb.dataset.hab);vHoy();return;}
     const cr=e.target.closest("[data-crea]");if(cr){toggleCrea(cr.dataset.crea);vHoy();return;}
     const ax=e.target.closest("[data-addx]");if(ax){const k=$("#addx").value;if(!k){toast("Elige un ejercicio");return;}S.extra=S.extra||{};const wi=+ax.dataset.addx;const l=S.extra[wi]=S.extra[wi]||[];if(!l.includes(k))l.push(k);S.sample=false;save();toast("Agregado: "+exName(k));vHoy();return;}
     const rx=e.target.closest("[data-rmx]");if(rx){const k=rx.dataset.rmx;for(const wi in (S.extra||{}))S.extra[wi]=S.extra[wi].filter(z=>z!==k);save();toast("Quitado");vHoy();return;}
@@ -945,6 +947,60 @@ function bindHoy(day,idx,sets){
 }
 function navDay(k){const d=new Date(viewDate+"T12:00:00");d.setDate(d.getDate()+k);viewDate=iso(d);vHoy();}
 
+/* ---------- Salud: exámenes de sangre y plan ---------- */
+const LABK=[
+ ["ldl","Colesterol LDL (malo)","mg/dL",v=>v<130,"menos de 130"],
+ ["hdl","Colesterol HDL (bueno)","mg/dL",v=>v>=40,"más de 40 (ideal 60)",1],
+ ["tg","Triglicéridos","mg/dL",v=>v<150,"menos de 150"],
+ ["ct","Colesterol total","mg/dL",v=>v<200,"menos de 200"],
+ ["ratio","Colesterol total / HDL","",v=>v<5,"menos de 5"],
+ ["glu","Glucosa en ayunas","mg/dL",v=>v<100,"70 a 100"],
+ ["bun","Nitrógeno ureico","mg/dL",v=>v<=20,"7 a 20"],
+ ["vhs","VHS (sedimentación)","mm/h",v=>v<=11,"6 a 11"]];
+const LAB0=[{d:"2025-07-25",ct:216,hdl:46,ldl:137,tg:163,ratio:4.7,glu:104,bun:17,vhs:4},{d:"2026-11-25",ct:214,hdl:36,ldl:145,tg:166,ratio:5.9,glu:110,bun:21,vhs:17}];
+function labsAll(){return [...LAB0,...(S.labs||[])].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);}
+const fdate=d=>d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(2,4);
+const HAB=[["fib","🥣 Fibra","Avena al desayuno, legumbres o 2 porciones de verdura"],["integ","🍞 Pan integral","Al menos 1 de los panes del día integral en vez de marraqueta o hallulla"],["azu","🚫 Cero azúcar líquida","Sin bebidas, jugos ni alcohol. Café o té sin azúcar"],["agua","💧 Agua",""],["card","🚶 30 min de cardio suave","A ritmo de poder conversar: trotadora en pendiente, caminata o bici"],["pez","🐟 Grasa buena","Pescado (jurel, salmón, atún), palta o un puñado de nueces"]];
+function habOf(d){const h=Object.assign({},((S.hab||{})[d])||{});const w=(S.health||{})[d];if(!h.card&&w&&(+w.min||0)>=30)h.card="auto";return h;}
+function toggleHab(d,k){S.hab=S.hab||{};const o=S.hab[d]=S.hab[d]||{};if(o[k])delete o[k];else o[k]=true;if(!Object.keys(o).length)delete S.hab[d];S.sample=false;save();}
+function habitsCard(d){const h=habOf(d);const n=HAB.filter(x=>h[x[0]]).length;const agua=nf(Math.round(S.profile.weight*0.035*10)/10);
+  return `<div class="card stack" style="gap:8px"><div class="row between"><h2>🩺 Hábitos por tus exámenes</h2><span class="pill ${n>=5?"":"rest"}">${n}/${HAB.length}</span></div><div class="small muted">Para bajar el colesterol malo y los triglicéridos, subir el bueno y bajar la glucosa.</div>
+  ${HAB.map(([k,t,s])=>{const on=!!h[k];return `<div class="row between" style="gap:10px"><div style="min-width:0"><b>${t}</b><div class="small muted">${k==="agua"?`${agua} litros en el día (el nitrógeno ureico salió un poco alto)`:k==="card"&&h.card==="auto"?"Marcado solo con los minutos del reloj ✓":s}</div></div><button class="${on?"chk on":"ghost"}" style="width:auto;padding:${on?"0 12px":"8px 12px"}" data-hab="${k}">${on?"✓":"Marcar"}</button></div>`;}).join("")}</div>`;}
+function saludCard(){const L=labsAll();const cur=L[L.length-1],prev=L[L.length-2];
+  const bad=LABK.filter(x=>cur[x[0]]!=null&&!x[3](cur[x[0]]));
+  const rows=LABK.map(([k,n,u,ok,ref,up])=>{const v=cur[k];if(v==null)return "";const p=prev?prev[k]:null;const good=ok(v);let ar="";
+    if(p!=null&&p!==v){const better=up?v>p:v<p;ar=` <span style="color:${better?"var(--ok)":"var(--warn)"}">${v>p?"▲":"▼"}</span>`;}
+    return `<div class="food" style="grid-template-columns:1fr auto auto"><span>${n}<br><span class="small muted">Normal: ${ref}</span></span><span class="num muted small">${p!=null?nf(p):""}</span><b class="num" style="color:${good?"var(--ok)":"var(--warn)"}">${nf(v)}${ar}</b></div>`;}).join("");
+  const nx=S.nextLab||"2027-02-25";const dl=Math.round((new Date(nx+"T12:00:00")-new Date())/864e5);
+  let hn=0;for(let i=0;i<7;i++){const x=new Date();x.setDate(x.getDate()-i);const h=habOf(iso(x));hn+=HAB.filter(z=>h[z[0]]).length;}const adh=Math.round(hn/(7*HAB.length)*100);
+  const agua=nf(Math.round(S.profile.weight*0.035*10)/10);
+  return `<div class="card stack" style="gap:8px"><div class="row between"><h2>🩺 Mis exámenes</h2><span class="pill ${bad.length?"rest":""}">${bad.length?bad.length+" por mejorar":"Todo normal"}</span></div>
+  <div class="small muted">Último control: ${fdate(cur.d)}${prev?` · comparado con ${fdate(prev.d)}`:""}. Verde = en rango · naranjo = fuera de rango. La flecha es el cambio desde el control anterior.</div>
+  <div class="food" style="grid-template-columns:1fr auto auto;border-top:0"><span class="small muted">Examen</span><span class="small muted">${prev?fdate(prev.d):""}</span><span class="small muted">${fdate(cur.d)}</span></div>${rows}
+  ${cur.d==="2026-11-25"?`<div class="small muted">También salieron <b>normales</b>: hígado, riñón (creatinina 0,90), tiroides (TSH), hemograma, coagulación, sodio, potasio, calcio, magnesio, fósforo, albúmina y PCR.</div>`:""}
+  <div class="note small"><b>Lo principal:</b> el colesterol malo y los triglicéridos siguen altos, el bueno bajó de 46 a 36 y la glucosa en ayunas subió a 110. Nada es urgente, pero juntos suben el riesgo del corazón y conviene corregirlos ahora.</div>
+  <details class="how" open><summary>Plan de 12 semanas</summary><ol class="small" style="margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+  <li><b>Médico, en las próximas 2 semanas:</b> muéstrale estos resultados. Pide <b>hemoglobina glicosilada (HbA1c)</b> para confirmar la glucosa, que calcule tu riesgo cardiovascular y vea si necesitas tratamiento para el colesterol. Cuéntale que tomas creatina, que entrenas fuerte y que trabajas de noche. Coméntale también la VHS (17).</li>
+  <li><b>Pan:</b> sigue comiéndolo, pero que al menos uno al día sea integral y siempre con proteína. Menos hallulla.</li>
+  <li><b>Azúcar líquida en cero:</b> bebidas, jugos y alcohol son lo que más sube los triglicéridos.</li>
+  <li><b>Fibra todos los días:</b> avena al desayuno y legumbres 2 a 3 veces por semana.</li>
+  <li><b>Grasa buena:</b> pescado 2 veces por semana, palta y nueces. Menos cecinas, vienesas y frituras.</li>
+  <li><b>Cardio:</b> mantén la trotadora en pendiente y suma caminatas hasta 150–200 min a la semana. Junto con bajar grasa, es lo que más sube el colesterol bueno.</li>
+  <li><b>Turno de noche:</b> nada de picar dulces; usa las colaciones con proteína de Nutrición.</li>
+  <li><b>Agua:</b> ${agua} litros al día, más en días de entrenamiento.</li></ol></details>
+  <div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi"><b>${adh}%</b><span>hábitos cumplidos (7 días)</span></div><div class="kpi"><b>${dl>=0?dl:"Ya"}</b><span>${dl>=0?"días para el control":"toca control"} (${fdate(nx)})</span></div></div>
+  <div class="small"><b>Metas al próximo control:</b> LDL bajo 130 · triglicéridos bajo 150 · HDL sobre 40 · glucosa bajo 100.</div>
+  <details class="how"><summary>Anotar un nuevo control</summary><div class="stack" style="gap:6px;margin-top:6px"><label class="f">Fecha del examen<input type="date" id="lab-d"></label><div class="grid2">${LABK.filter(x=>x[0]!=="ratio").map(([k,n])=>`<label class="f">${n}<input inputmode="decimal" id="lab-${k}" placeholder="–"></label>`).join("")}</div><button class="primary" id="lab-save">Guardar control</button><label class="f">Fecha del próximo control<input type="date" id="lab-next" value="${nx}"></label>${(S.labs||[]).length?`<button class="ghost" id="lab-undo">Borrar el último control anotado</button>`:""}</div></details></div>`;}
+function bindSalud(){
+  $("#view").onchange=e=>{if(e.target.id==="lab-next"&&e.target.value){S.nextLab=e.target.value;S.sample=false;save();vProgreso();}};
+  $("#view").onclick=e=>{
+    if(e.target.id==="lab-save"){const d=$("#lab-d").value;if(!d){toast("Pon la fecha del examen");return;}const o={d};let any=false;
+      for(const [k] of LABK){if(k==="ratio")continue;const v=($("#lab-"+k).value||"").trim().replace(",",".");if(v!==""&&!isNaN(+v)){o[k]=+v;any=true;}}
+      if(!any){toast("Escribe al menos un valor");return;}if(o.ct&&o.hdl)o.ratio=Math.round(o.ct/o.hdl*10)/10;
+      S.labs=(S.labs||[]).filter(x=>x.d!==d);S.labs.push(o);S.sample=false;save();toast("Control guardado");vProgreso();return;}
+    if(e.target.id==="lab-undo"){S.labs=(S.labs||[]).slice().sort((a,b)=>a.d<b.d?-1:1);S.labs.pop();save();toast("Control borrado");vProgreso();}};}
+function saludFood(){return `<div class="card stack" style="gap:6px"><h2>🩺 Por tus exámenes</h2><ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px"><li>Colesterol malo y triglicéridos altos, glucosa 110: prioriza pan integral, avena y legumbres.</li><li>Pescado 2 veces por semana; palta y nueces como grasa.</li><li>Cero bebidas, jugos y alcohol; menos cecinas, vienesas y frituras.</li></ul><div class="small muted">Marca tus hábitos del día en Hoy. Detalle y metas en Progreso.</div></div>`;}
+
 /* ---------- Ciclo ---------- */
 function vSemana(){
   const W=workouts();const p=S.profile;
@@ -979,10 +1035,11 @@ function vComida(){
   const kc=list.reduce((a,x)=>a+x[1],0),pr=list.reduce((a,x)=>a+x[2],0);
   header("Nutrición · "+dayLab,df?df.n:"Calorías y proteína");
   let h=`<div class="row between"><button class="ghost" data-fnav="-1">‹ Anterior</button><b style="text-align:center">${isT?"Hoy":"📅 "+DIAS[wd(kd)]+" "+kd.getDate()}</b><button class="ghost" data-fnav="1" ${isT?"disabled style=\"opacity:.35\"":""}>Siguiente ›</button></div>
-  ${isT?"":`<div class="note small" style="background:var(--warn);color:#fff">Estás anotando comidas del <b>${dayLab}</b> (no de hoy). Toca <b>Siguiente ›</b> para volver a hoy.</div>`}`+`${df?`<div class="note small">${isT?"Hoy es":"Ese día fue"} <b>${esc(df.n.toLowerCase())}</b>: tu meta es ${t.kcal} kcal y ${t.prot} g de proteína. El pan que te gusta cabe: hasta <b>${df.pan}</b> repartidas en el día.</div>`:`<div class="note small">Guarda tu ciclo de turnos en Hoy para que la meta cambie según el día.</div>`}<div class="kpis"><div class="kpi"><b>${kc}</b><span>de ${t.kcal} kcal</span></div><div class="kpi"><b>${pr} g</b><span>de ${t.prot} g proteína</span></div><div class="kpi"><b>${Math.max(0,t.kcal-kc)}</b><span>kcal restantes</span></div></div>
+  ${isT?"":`<div class="note small" style="background:var(--warn);color:#fff">Estás anotando comidas del <b>${dayLab}</b> (no de hoy). Toca <b>Siguiente ›</b> para volver a hoy.</div>`}`+`${df?`<div class="note small">${isT?"Hoy es":"Ese día fue"} <b>${esc(df.n.toLowerCase())}</b>: tu meta es ${t.kcal} kcal y ${t.prot} g de proteína. El pan que te gusta cabe: hasta <b>${df.pan}</b> repartidas en el día; por tus exámenes, que al menos una sea integral.</div>`:`<div class="note small">Guarda tu ciclo de turnos en Hoy para que la meta cambie según el día.</div>`}<div class="kpis"><div class="kpi"><b>${kc}</b><span>de ${t.kcal} kcal</span></div><div class="kpi"><b>${pr} g</b><span>de ${t.prot} g proteína</span></div><div class="kpi"><b>${Math.max(0,t.kcal-kc)}</b><span>kcal restantes</span></div></div>
   <div class="card stack"><div class="stack" style="gap:6px"><div class="row between small"><span>Calorías</span><span class="num muted">${Math.round(kc/t.kcal*100)}%</span></div><div class="bar"><i style="width:${Math.min(100,kc/t.kcal*100)}%"></i></div>
   <div class="row between small"><span>Proteína</span><span class="num muted">${Math.round(pr/t.prot*100)}%</span></div><div class="bar"><i style="width:${Math.min(100,pr/t.prot*100)}%"></i></div></div></div>
   ${balanceCard(k)}
+  ${isT?saludFood():""}
   ${mealBuilder()}
   ${creaCard(k)}
   ${df?`<div class="card stack"><h2>Plan de hoy</h2><ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">${df.tips.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
@@ -1041,14 +1098,14 @@ function vProgreso(){
   const cur=weeks[7];let kcalBurn=Math.round((cur.sets*2.5/60*5+cur.fn*6)*S.profile.weight);
   let wk=0,wmin=0,wn=0;{const a=weeks[7].a;for(let i=0;i<7;i++){const x=new Date(a);x.setDate(x.getDate()+i);const w=(S.health||{})[iso(x)];if(w){wk+=w.kcal||0;wmin+=w.min||0;wn++;}}}
   const fromWatch=wn>0;if(fromWatch)kcalBurn=wk;
-  let h=balanceWeek()+`<div class="kpis"><div class="kpi"><b>${cur.s}</b><span>días entrenados (últimos 7 días)</span></div><div class="kpi"><b>${Math.round(cur.v/1000*10)/10}t</b><span>volumen últimos 7 días</span></div><div class="kpi"><b>~${kcalBurn}</b><span>${fromWatch?"kcal activas (reloj)":"kcal entrenando (estimado)"}</span></div></div>`;
+  let h=saludCard()+balanceWeek()+`<div class="kpis"><div class="kpi"><b>${cur.s}</b><span>días entrenados (últimos 7 días)</span></div><div class="kpi"><b>${Math.round(cur.v/1000*10)/10}t</b><span>volumen últimos 7 días</span></div><div class="kpi"><b>~${kcalBurn}</b><span>${fromWatch?"kcal activas (reloj)":"kcal entrenando (estimado)"}</span></div></div>`;
   h+=dayChart(14);
   const best={};for(const d in S.sessions)for(const k in S.sessions[d].sets)for(const x of S.sessions[d].sets[k])if(x.done&&+x.kg){const kg=toKg(x.kg,x.u);const e1=kg*(1+(+x.reps||1)/30);if(!best[k]||e1>best[k].e)best[k]={e:e1,kg:+x.kg,u:x.u||"kg",reps:+x.reps,d};}
   const keys=Object.keys(best).sort((a,b)=>best[b].e-best[a].e);
   {const rows=[];for(let i=0;i<8;i++){const x=new Date();x.setDate(x.getDate()-i);const k=iso(x);const w=(S.health||{})[k];if(w)rows.push([x,w]);}
    h+=`<div class="card"><div class="row between"><h2>Apple Watch</h2><span class="small muted">últimos 8 días</span></div>`+(rows.length?rows.map(([x,w])=>`<div class="food" style="grid-template-columns:1fr auto auto auto"><span>${DCORTO[wd(x)]} ${x.getDate()}/${x.getMonth()+1}</span><span class="num">${w.kcal??"–"} kcal</span><span class="num muted">${w.min??"–"} min</span><span class="num muted">${w.fc?w.fc+" lpm":""}</span>${[w.dist!=null?String(w.dist).replace(".",",")+" km":"",w.pisos!=null?w.pisos+" pisos":"",w.entreno!=null?w.entreno+" min entreno":"",w.fcmax!=null?"máx "+w.fcmax:"",w.fcrep!=null?"reposo "+w.fcrep:""].filter(Boolean).length?`<span class="small muted" style="grid-column:1/-1">${[w.dist!=null?String(w.dist).replace(".",",")+" km":"",w.pisos!=null?w.pisos+" pisos":"",w.entreno!=null?w.entreno+" min entreno":"",w.fcmax!=null?"pulso máx "+w.fcmax:"",w.fcrep!=null?"reposo "+w.fcrep:""].filter(Boolean).join(" · ")}</span>`:""}</div>`).join(""):`<p class="muted small">En <b>Hoy</b>, en cada entrenamiento toca <b>📝 Anotar datos del reloj</b> y escribe los números.</p>`)+`</div>`;}
   h+=`<div class="card"><h2>Mejores marcas</h2>`+(keys.length?keys.map(k=>`<div class="food" style="grid-template-columns:1fr auto auto"><span>${esc(exName(k))}</span><span class="num">${best[k].kg} ${best[k].u} × ${best[k].reps}</span><span class="num muted small">1RM ≈ ${Math.round(best[k].e)} kg</span></div>`).join(""):`<p class="muted small">Aún sin marcas. Tu primera sesión registrada aparecerá aquí.</p>`)+`</div>`;
-  $("#view").innerHTML=h;$("#view").onclick=null;$("#view").oninput=null;
+  $("#view").innerHTML=h;$("#view").oninput=null;bindSalud();
 }
 /* Gráfico diario: barras = calorías gastadas (cuerpo + ejercicio arriba), línea = calorías comidas */
 function dayChart(n){const days=[];for(let i=n-1;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);const b=dayBal(iso(x));days.push({x,b,i});}
@@ -1137,7 +1194,7 @@ setTimeout(autoWatch,600);document.addEventListener("visibilitychange",()=>{if(!
 })();
 </script>
 
-<script>var APPV="entrenador-v40";
+<script>var APPV="entrenador-v41";
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 /* Buscar actualización al abrir o volver a la app */
 function updNow(v){const done=()=>location.replace(location.pathname+"?v="+encodeURIComponent(v||Date.now()));
